@@ -1,5 +1,7 @@
 # Cómo funciona Kafka en este proyecto
 
+*[Read this in English](kafka.en.md)*
+
 Kafka es un registro de mensajes: un programa los agrega al final y otros los leen a su ritmo. A diferencia de una cola tradicional, leer un mensaje no lo borra.
 
 ## El recorrido de una factura
