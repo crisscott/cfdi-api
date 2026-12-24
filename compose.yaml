@@ -52,6 +52,8 @@ services:
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/facturas
       KAFKA_SERVERS: kafka:19092
+      # Para que Prometheus llegue al puerto 8081, que no se abre en la computadora.
+      ADMIN_ADDRESS: 0.0.0.0
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
@@ -65,11 +67,53 @@ services:
         - CMD
         - bash
         - -c
-        - 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf "GET /actuator/health HTTP/1.0\r\n\r\n" >&3 && grep -q "\"status\":\"UP\"" <&3'
+        - 'exec 3<>/dev/tcp/127.0.0.1/8081 && printf "GET /actuator/health HTTP/1.0\r\n\r\n" >&3 && grep -q "\"status\":\"UP\"" <&3'
       interval: 5s
       timeout: 5s
       retries: 12
 
+  # El tablero es opcional: docker compose --profile metricas up --build --wait
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    profiles: [metricas]
+    volumes:
+      - ./metricas/prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+      - prometheus:/prometheus
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  grafana:
+    image: grafana/grafana:13.3.3
+    profiles: [metricas]
+    environment:
+      # Se entra sin cuenta y solo se puede ver. No se crea el administrador con contraseña conocida.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/tableros/facturas.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+    volumes:
+      - ./metricas/grafana/origen.yaml:/etc/grafana/provisioning/datasources/origen.yaml:ro
+      - ./metricas/grafana/tableros.yaml:/etc/grafana/provisioning/dashboards/tableros.yaml:ro
+      - ./metricas/grafana/facturas.json:/etc/grafana/tableros/facturas.json:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+
 volumes:
   postgres:
   kafka:
+  prometheus:

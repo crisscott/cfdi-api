@@ -25,4 +25,4 @@
 
 - [X] T008 README y Kafka en los dos idiomas, contrato, `AGENTS.md` y constitución
 - [X] T009 `./mvnw verify` y revisión del diff
-- [ ] T010 CI en verde en el PR
+- [X] T010 CI en verde en el PR

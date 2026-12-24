@@ -38,9 +38,22 @@ jobs:
         with:
           persist-credentials: false
       - name: Levantar todo
-        run: docker compose up --build --wait --wait-timeout 120
+        run: docker compose --profile metricas up --build --wait --wait-timeout 180
       - name: Enviar las facturas de ejemplo y consultar su resultado
         run: scripts/probar-ejemplos.sh
+      - name: Prueba de carga corta
+        run: scripts/prueba-de-carga.sh 300
+      - name: Las métricas llegan a Prometheus y el tablero existe
+        run: |
+          curl -fsS -o /dev/null http://localhost:3000/api/dashboards/uid/facturas
+          # Prometheus lee cada 5 segundos.
+          for _ in $(seq 20); do
+            valor=$(docker compose exec -T prometheus promtool query instant http://localhost:9090 'sum(facturas_recibidas_total)')
+            echo "$valor"
+            [[ "$valor" == *"=> 304 "* ]] && exit 0
+            sleep 1
+          done
+          exit 1
       - name: Registros si algo falló
         if: failure()
-        run: docker compose logs
+        run: docker compose --profile metricas logs

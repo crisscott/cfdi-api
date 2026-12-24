@@ -15,7 +15,10 @@ import org.springframework.security.web.authentication.AnonymousAuthenticationFi
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
-/** Toda ruta pide una clave, salvo la revisión de salud. Una ruta nueva queda protegida sola. */
+/**
+ * Toda ruta pide una clave, salvo la salud y las métricas, que están en otro puerto. Una ruta nueva
+ * queda protegida sola.
+ */
 @Configuration(proxyBeanMethods = false)
 class SeguridadConfig {
 
@@ -38,7 +41,7 @@ class SeguridadConfig {
                     // La página de error de una petición que ya pasó por aquí.
                     .dispatcherTypeMatchers(DispatcherType.ERROR)
                     .permitAll()
-                    .requestMatchers("/actuator/health")
+                    .requestMatchers("/actuator/health", "/actuator/prometheus")
                     .permitAll()
                     .anyRequest()
                     .authenticated())

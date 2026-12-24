@@ -88,6 +88,26 @@ scripts/claves.sh revocar 1         # la clave deja de servir de inmediato
 
 Un cliente puede tener varias claves, para cambiar de una a otra sin dejar de operar. La base guarda solo su *hash*, así que una clave perdida no se puede recuperar: se revoca y se crea otra.
 
+## Métricas
+
+El tablero es opcional. Con el sistema ya levantado:
+
+```sh
+docker compose --profile metricas up --build --wait
+```
+
+Ábrelo en <http://localhost:3000>. Muestra cuántas facturas entran y se validan, cuánto esperan y cuántas quedaron en error:
+
+![Tablero de Grafana con las facturas recibidas, validadas y en espera](docs/img/tablero.png)
+
+Para verlo moverse, corre la prueba de carga, que no necesita instalar nada:
+
+```sh
+scripts/prueba-de-carga.sh 5000
+```
+
+En [Cuánto aguanta](docs/rendimiento.md) están los números que dio y la comparación con la versión sin Kafka.
+
 ## Qué no hace
 
 - No está lista para internet: le faltan HTTPS y un límite de peticiones por cliente. Por eso solo escucha en tu propia computadora.
@@ -126,6 +146,7 @@ La API guarda la factura y responde. Después, un aviso en Kafka hace que se val
 | Acceso | Spring Security |
 | Mensajería | Kafka 4.4 con Spring Kafka |
 | Datos | PostgreSQL 18, con Flyway |
+| Métricas | Micrometer, Prometheus y Grafana |
 | Pruebas | JUnit, AssertJ y Testcontainers |
 | Entorno | Docker Compose y GitHub Actions |
 
@@ -139,6 +160,7 @@ El proyecto sigue [GitHub Spec Kit](https://github.com/github/spec-kit): cada et
 4. **[Fallas](specs/004-fallas-y-lotes/spec.md):** reintentos, cola de errores y lotes.
 5. **[Presentación](specs/005-presentacion/spec.md):** documentación en español e inglés, y ejemplos.
 6. **[Control de acceso](specs/006-control-de-acceso/spec.md):** una clave por cliente, y cada uno ve solo sus facturas.
+7. **[Métricas y prueba de carga](specs/007-metricas-y-carga/spec.md):** un tablero, y números medidos.
 
 **Mejora posterior:** publicar `cfdi-core` en Maven Central, para usarlo como cualquier otra librería en vez de compilarlo desde su tag.
 

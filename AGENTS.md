@@ -19,7 +19,7 @@ Habla con Cristopher en español. Los nombres del dominio (`ValidadorFactura`, `
 
 ## Documentación
 
-- `README.md` y `docs/kafka.md` tienen versión en inglés (`README.en.md`, `docs/kafka.en.md`). Los dos idiomas se cambian en el mismo PR.
+- `README.md`, `docs/kafka.md` y `docs/rendimiento.md` tienen versión en inglés, con el mismo nombre y `.en.md`. Los dos idiomas se cambian en el mismo PR.
 - Las specs, la constitución y el contrato de la API van solo en español.
 
 ## Privacidad
@@ -27,7 +27,9 @@ Habla con Cristopher en español. Los nombres del dominio (`ValidadorFactura`, `
 - Solo facturas ficticias en pruebas y ejemplos. Ningún RFC, nombre, CFDI ni certificado real.
 - Los registros no muestran RFC, nombres ni montos. Un `Hallazgo` puede contenerlos: no se registra.
 - El mensaje de Kafka lleva solo el folio, nunca el XML.
-- Toda ruta pide una clave, salvo `/actuator/health`. Toda consulta de facturas filtra por cliente.
+- Toda ruta pide una clave, salvo la salud y las métricas, que están en el puerto 8081. Ese puerto no se abre en `compose.yaml`.
+- Las métricas no llevan folios, clientes ni datos de la factura.
+- Toda consulta de facturas de la API filtra por cliente.
 - Las claves no se registran ni se guardan: en la base queda solo su hash. Ninguna va en el repo.
 - Los puertos de `compose.yaml` se abren solo en `127.0.0.1`: faltan HTTPS y un límite de peticiones.
 

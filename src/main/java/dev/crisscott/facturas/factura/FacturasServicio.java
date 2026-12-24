@@ -15,10 +15,13 @@ public class FacturasServicio {
 
   private final FacturasRepositorio repositorio;
   private final AvisosPendientes avisos;
+  private final Metricas metricas;
 
-  FacturasServicio(FacturasRepositorio repositorio, AvisosPendientes avisos) {
+  FacturasServicio(
+      FacturasRepositorio repositorio, AvisosPendientes avisos, Metricas metricas) {
     this.repositorio = repositorio;
     this.avisos = avisos;
+    this.metricas = metricas;
   }
 
   /**
@@ -32,6 +35,7 @@ public class FacturasServicio {
     UUID folio = UUID.randomUUID();
     repositorio.guardarRecibida(folio, cliente, xml);
     avisos.agregar(folio);
+    metricas.recibida();
     return folio;
   }
 

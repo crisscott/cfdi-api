@@ -15,10 +15,13 @@ public class ValidacionServicio {
 
   private final ValidadorFactura validador;
   private final FacturasRepositorio repositorio;
+  private final Metricas metricas;
 
-  ValidacionServicio(ValidadorFactura validador, FacturasRepositorio repositorio) {
+  ValidacionServicio(
+      ValidadorFactura validador, FacturasRepositorio repositorio, Metricas metricas) {
     this.validador = validador;
     this.repositorio = repositorio;
+    this.metricas = metricas;
   }
 
   /** Valida una factura en espera. Es idempotente: llamarlo otra vez con el mismo folio no cambia nada. */
@@ -29,11 +32,13 @@ public class ValidacionServicio {
       return;
     }
     // Fuera de la transacción, para no ocupar una conexión mientras se valida.
-    ResultadoValidacion resultado = validador.validar(xml.get());
+    ResultadoValidacion resultado = metricas.medir(() -> validador.validar(xml.get()));
     EstadoFactura estado = resultado.esValida() ? EstadoFactura.VALIDA : EstadoFactura.INVALIDA;
-    if (!repositorio.guardarResultado(folio, estado, resultado.hallazgos())) {
-      LOG.info("Resultado descartado: otro aviso ya validó la factura {}", folio);
-    }
+    repositorio
+        .guardarResultado(folio, estado, resultado.hallazgos())
+        .ifPresentOrElse(
+            espera -> metricas.conResultado(estado, espera),
+            () -> LOG.info("Resultado descartado: otro aviso ya validó la factura {}", folio));
   }
 
   /** Aparta una factura que no se pudo procesar. */

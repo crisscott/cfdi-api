@@ -1,6 +1,7 @@
 package dev.crisscott.facturas.factura;
 
 import dev.crisscott.facturas.validacion.Hallazgo;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -44,20 +45,24 @@ class FacturasRepositorio {
    * <p>Si dos avisos iguales llegan aquí a la vez, el segundo espera a que termine la transacción del
    * primero, encuentra otro estado y no guarda nada.
    *
-   * @return {@code false} si la factura ya tenía resultado
+   * @return cuánto esperó la factura, o vacío si ya tenía resultado
    */
   @Transactional
-  boolean guardarResultado(UUID folio, EstadoFactura estado, List<Hallazgo> hallazgos) {
-    int cambiadas =
+  Optional<Duration> guardarResultado(UUID folio, EstadoFactura estado, List<Hallazgo> hallazgos) {
+    // La espera se mide con el reloj de la base, que también puso la hora de recibida.
+    Optional<Duration> espera =
         jdbc.sql(
                 """
                 update facturas set estado = ?, xml = null
                 where folio = ? and estado = 'RECIBIDA'
+                returning (extract(epoch from clock_timestamp() - recibida_en) * 1000)::bigint
                 """)
             .params(estado.name(), folio)
-            .update();
-    if (cambiadas == 0) {
-      return false;
+            .query(Long.class)
+            .optional()
+            .map(Duration::ofMillis);
+    if (espera.isEmpty()) {
+      return espera;
     }
     // JdbcClient no inserta en lote, y una factura puede traer miles de hallazgos.
     lotes.batchUpdate(
@@ -69,7 +74,7 @@ class FacturasRepositorio {
         IntStream.range(0, hallazgos.size())
             .mapToObj(orden -> fila(folio, orden, hallazgos.get(orden)))
             .toList());
-    return true;
+    return espera;
   }
 
   /** Conserva el XML, para poder reintentarla. No cambia una factura que ya tiene resultado. */
@@ -111,6 +116,19 @@ class FacturasRepositorio {
             .query(Long.class)
             .single();
     return new PaginaFacturas(facturas, pagina, tamano, total);
+  }
+
+  /** Cuántas facturas de todos los clientes siguen sin resultado. */
+  long contarSinResultado(EstadoFactura estado) {
+    // Los dos estados se repiten para que PostgreSQL use el índice, que solo tiene esas facturas.
+    return jdbc.sql(
+            """
+            select count(*) from facturas
+            where estado = ? and estado in ('RECIBIDA', 'ERROR')
+            """)
+        .param(estado.name())
+        .query(Long.class)
+        .single();
   }
 
   private List<Hallazgo> hallazgos(UUID folio) {
