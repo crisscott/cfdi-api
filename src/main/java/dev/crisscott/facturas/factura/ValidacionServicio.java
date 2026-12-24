@@ -35,4 +35,9 @@ public class ValidacionServicio {
       LOG.info("Resultado descartado: otro aviso ya validó la factura {}", folio);
     }
   }
+
+  /** Aparta una factura que no se pudo procesar. */
+  public void marcarError(UUID folio) {
+    repositorio.marcarError(folio);
+  }
 }

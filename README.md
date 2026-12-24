@@ -2,7 +2,7 @@
 
 API que recibe facturas CFDI 4.0 (las facturas electrónicas del SAT de México), las valida y guarda el resultado para consultarlo. La validación la hace [Asistente CFDI](https://github.com/crisscott/cfdi-assistant), con más de 250 reglas.
 
-> **En construcción.** Ya recibe facturas y las valida en segundo plano con Kafka. Falta apartar los avisos que fallan siempre y recibir lotes.
+> **En construcción.** Ya recibe facturas y las valida en segundo plano con Kafka. Falta la documentación en inglés.
 
 ## Correrla
 
@@ -19,15 +19,24 @@ curl -H 'Content-Type: application/xml' --data-binary @ejemplos/factura-invalida
 curl http://localhost:8080/facturas/FOLIO
 ```
 
+Para enviar varias a la vez, repite el campo `facturas`:
+
+```sh
+curl -F facturas=@ejemplos/factura-valida.xml -F facturas=@ejemplos/factura-invalida.xml http://localhost:8080/lotes
+```
+
 La primera vez tarda unos minutos, porque compila el validador desde su código.
 
 | Ruta | Para qué sirve |
 | --- | --- |
 | `POST /facturas` | Enviar un XML de hasta 2 MB. Responde 202 con un folio |
+| `POST /lotes` | Enviar hasta 100 XML. Responde 202 con el folio de cada uno |
 | `GET /facturas/{folio}` | Consultar el estado y los hallazgos |
 | `GET /facturas?estado=INVALIDA` | Listar por estado, con `pagina` y `tamano` |
 
 El detalle está en el [contrato de la API](specs/002-recibir-facturas/contracts/api.md). El XML se borra al terminar la validación: quedan el estado y los hallazgos.
+
+Si una factura no se puede procesar tras tres reintentos, queda en `ERROR`. Después de corregir la causa, `scripts/reintentar-errores.sh` las procesa otra vez.
 
 La API no tiene control de acceso, así que solo escucha en tu propia computadora. No la publiques en internet.
 
@@ -72,7 +81,7 @@ El proyecto sigue [GitHub Spec Kit](https://github.com/github/spec-kit): cada et
 1. **[Base](specs/001-base/spec.md):** proyecto, Docker Compose, CI y el validador funcionando dentro de Spring Boot.
 2. **[API sin Kafka](specs/002-recibir-facturas/spec.md):** enviar una factura, validarla al momento y guardar el resultado.
 3. **[Kafka](specs/003-validar-con-kafka/spec.md):** la validación pasa a segundo plano, sin perder ni repetir facturas.
-4. **Fallas:** reintentos, cola de errores y lotes.
+4. **[Fallas](specs/004-fallas-y-lotes/spec.md):** reintentos, cola de errores y lotes.
 5. **Presentación:** documentación en español e inglés, y ejemplos.
 
 **Mejora posterior:** publicar `cfdi-core` en Maven Central, para usarlo como cualquier otra librería en vez de compilarlo desde su tag.

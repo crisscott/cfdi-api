@@ -17,6 +17,10 @@ POST /facturas
               │  LectorAvisos, grupo "validador"
               v
         ValidacionServicio ──> facturas (VALIDA o INVALIDA, sin XML) y hallazgos
+              │
+              │  si falla tras tres reintentos
+              v
+   Kafka: tema facturas-recibidas-dlt, y la factura queda en ERROR
 ```
 
 La API responde al terminar el primer paso. Lo demás ocurre después.
@@ -37,6 +41,7 @@ El costo es que el resultado ya no está listo al responder y que hay más pieza
 | Productor | Quien publica | [`PublicadorAvisos`](../src/main/java/dev/crisscott/facturas/mensajeria/PublicadorAvisos.java) |
 | Consumidor | Quien lee | [`LectorAvisos`](../src/main/java/dev/crisscott/facturas/mensajeria/LectorAvisos.java) |
 | Grupo de consumidores | Consumidores que se reparten las particiones. Cada partición la lee uno solo del grupo | `validador`, con 3 lectores |
+| Cola de errores (*dead letter topic*) | Un tema aparte para los mensajes que no se pudieron procesar | `facturas-recibidas-dlt` |
 | *Offset* | La posición de un mensaje en su partición. El grupo guarda hasta dónde leyó | Lo administra Spring Kafka |
 
 Con 3 particiones, un cuarto lector del mismo grupo se quedaría sin trabajo: el número de particiones es el máximo de lectores útiles.
@@ -73,9 +78,23 @@ Si la factura ya tiene resultado, no cambia ninguna fila y el aviso se ignora. S
 
 ### 3. Un aviso falla siempre
 
-Hoy se reintenta cada 5 segundos, sin límite. La factura no se pierde, pero los avisos que siguen en su partición esperan detrás.
+Dentro de una partición los avisos se leen en orden. Si uno falla y se reintenta sin límite, los que siguen esperan detrás de él para siempre.
 
-La etapa 4 lo resuelve con una **cola de errores** (*dead letter topic*): tras unos intentos, el aviso se aparta y los demás avanzan.
+**Solución: reintentos con límite y una cola de errores (*dead letter topic*).** Tras tres reintentos, el aviso se copia al tema `facturas-recibidas-dlt`, la factura queda en `ERROR` y la partición avanza. Está en `KafkaConfig.manejoDeFallas`.
+
+El orden importa: primero la cola de errores, luego el estado y al final se da por leído. Si algo falla a la mitad, todo se repite.
+
+**No todas las fallas son de la factura.** Si PostgreSQL está caído, fallan todas. Con el mismo límite, una caída de un minuto mandaría a `ERROR` facturas que no tienen nada malo. Por eso, mientras la base no responde, se reintenta sin límite.
+
+La cola de errores guarda el folio y la clase de la excepción. Spring Kafka también agrega el mensaje y la traza, pero aquí se quitan porque podrían traer datos de la factura.
+
+Para procesar otra vez las facturas en `ERROR`, después de corregir la causa:
+
+```sh
+scripts/reintentar-errores.sh
+```
+
+El script las regresa a `RECIBIDA` y crea su aviso pendiente. De ahí siguen el camino de siempre.
 
 ## Lo que lleva el mensaje
 
@@ -95,6 +114,14 @@ scripts/probar-ejemplos.sh
 ```sh
 docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh \
   --bootstrap-server localhost:9092 --topic facturas-recibidas --from-beginning
+```
+
+**La cola de errores.** Con sus encabezados, que dicen de dónde salió cada aviso y qué excepción lo causó:
+
+```sh
+docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh \
+  --bootstrap-server localhost:9092 --topic facturas-recibidas-dlt --from-beginning \
+  --formatter-property print.headers=true
 ```
 
 **Las particiones y hasta dónde leyó el grupo.** `LAG` es cuántos avisos faltan por leer:
@@ -117,4 +144,4 @@ Al volver Kafka, el aviso sale y la factura cambia de estado sola.
 
 ## Qué prueba cada cosa
 
-[`MensajeriaTest`](../src/test/java/dev/crisscott/facturas/mensajeria/MensajeriaTest.java) usa PostgreSQL y Kafka reales. El nombre de cada prueba dice qué garantiza: cien facturas dan cien resultados, un aviso repetido se ignora, y si Kafka se cae se siguen recibiendo facturas.
+[`MensajeriaTest`](../src/test/java/dev/crisscott/facturas/mensajeria/MensajeriaTest.java) usa PostgreSQL y Kafka reales. El nombre de cada prueba dice qué garantiza: cien facturas dan cien resultados, un aviso repetido se ignora, una factura que falla siempre no detiene a las demás, y si Kafka se cae se siguen recibiendo facturas.
