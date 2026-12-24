@@ -18,6 +18,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
 import org.apache.kafka.common.TopicPartition;
@@ -168,11 +169,13 @@ class MensajeriaTest {
               CyclicBarrier ambosValidando = new CyclicBarrier(2);
               validador.durante = () -> esperar(ambosValidando);
 
-              CompletableFuture.allOf(
-                      CompletableFuture.runAsync(() -> validacion.validar(enviada)),
-                      CompletableFuture.runAsync(() -> validacion.validar(enviada)))
-                  .orTimeout(30, TimeUnit.SECONDS)
-                  .join();
+              // Con hilos propios: el grupo común de Java puede tener uno solo si hay pocos núcleos.
+              try (var hilos = Executors.newVirtualThreadPerTaskExecutor()) {
+                CompletableFuture.allOf(
+                        CompletableFuture.runAsync(() -> validacion.validar(enviada), hilos),
+                        CompletableFuture.runAsync(() -> validacion.validar(enviada), hilos))
+                    .join();
+              }
 
               assertThat(validador.validaciones).hasValue(2);
               validador.reiniciar();
