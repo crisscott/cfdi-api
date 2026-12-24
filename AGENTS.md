@@ -17,6 +17,11 @@ Habla con Cristopher en español. Los nombres del dominio (`ValidadorFactura`, `
 - La versión de `cfdi-core` está fija y se sube a propósito, en su propio PR.
 - Kafka entrega cada aviso al menos una vez: todo lo que lo procesa es idempotente. Ver [docs/kafka.md](docs/kafka.md).
 
+## Documentación
+
+- `README.md` y `docs/kafka.md` tienen versión en inglés (`README.en.md`, `docs/kafka.en.md`). Los dos idiomas se cambian en el mismo PR.
+- Las specs, la constitución y el contrato de la API van solo en español.
+
 ## Privacidad
 
 - Solo facturas ficticias en pruebas y ejemplos. Ningún RFC, nombre, CFDI ni certificado real.

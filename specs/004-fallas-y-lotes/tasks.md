@@ -26,4 +26,4 @@
 
 - [X] T009 README, contrato, `docs/kafka.md` y lote de ejemplo en el CI
 - [X] T010 `./mvnw verify` y revisión del diff
-- [ ] T011 CI en verde en el PR
+- [X] T011 CI en verde en el PR

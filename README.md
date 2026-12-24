@@ -1,8 +1,12 @@
 # cfdi-api
 
+[![CI](https://github.com/crisscott/cfdi-api/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/crisscott/cfdi-api/actions/workflows/ci.yml)
+
+*[Read this in English](README.en.md)*
+
 API que recibe facturas CFDI 4.0 (las facturas electrónicas del SAT de México), las valida y guarda el resultado para consultarlo. La validación la hace [Asistente CFDI](https://github.com/crisscott/cfdi-assistant), con más de 250 reglas.
 
-> **En construcción.** Ya recibe facturas y las valida en segundo plano con Kafka. Falta la documentación en inglés.
+Las facturas entran por HTTP, esperan en Kafka y se validan en segundo plano. Si Kafka, la base de datos o la propia aplicación se caen, ninguna se pierde ni se procesa dos veces.
 
 ## Correrla
 
@@ -12,11 +16,41 @@ Solo necesitas Docker:
 docker compose up --build --wait
 ```
 
-Envía una de las facturas ficticias de [`ejemplos/`](ejemplos/) y consulta el resultado con el folio que recibes. Si todavía dice `RECIBIDA`, vuelve a consultar en un momento:
+La primera vez tarda unos minutos, porque compila el validador desde su código.
+
+Envía una de las facturas ficticias de [`ejemplos/`](ejemplos/):
 
 ```sh
 curl -H 'Content-Type: application/xml' --data-binary @ejemplos/factura-invalida.xml http://localhost:8080/facturas
-curl http://localhost:8080/facturas/FOLIO
+```
+
+```json
+{"folio":"9cfe0b07-ecbb-483d-8f8e-57dd523c6929"}
+```
+
+Con ese folio, consulta el resultado. Si todavía dice `RECIBIDA`, vuelve a consultar en un momento:
+
+```sh
+curl http://localhost:8080/facturas/9cfe0b07-ecbb-483d-8f8e-57dd523c6929
+```
+
+```json
+{
+  "folio": "9cfe0b07-ecbb-483d-8f8e-57dd523c6929",
+  "estado": "INVALIDA",
+  "recibidaEn": "2026-12-24T07:51:22.866855Z",
+  "hallazgos": [
+    {
+      "codigo": "IMP-002",
+      "severidad": "ERROR",
+      "ruta": "/cfdi:Comprobante/…/cfdi:Retencion/@Importe",
+      "mensaje": "La retención del comprobante en … (90.00) no es igual a la suma redondeada de las retenciones de los conceptos con el mismo impuesto (100.00).",
+      "referencia": "Anexo 20, nodo Comprobante/Impuestos/Retenciones/Retencion",
+      "esperado": "100.00",
+      "encontrado": "90.00"
+    }
+  ]
+}
 ```
 
 Para enviar varias a la vez, repite el campo `facturas`:
@@ -24,8 +58,6 @@ Para enviar varias a la vez, repite el campo `facturas`:
 ```sh
 curl -F facturas=@ejemplos/factura-valida.xml -F facturas=@ejemplos/factura-invalida.xml http://localhost:8080/lotes
 ```
-
-La primera vez tarda unos minutos, porque compila el validador desde su código.
 
 | Ruta | Para qué sirve |
 | --- | --- |
@@ -38,7 +70,11 @@ El detalle está en el [contrato de la API](specs/002-recibir-facturas/contracts
 
 Si una factura no se puede procesar tras tres reintentos, queda en `ERROR`. Después de corregir la causa, `scripts/reintentar-errores.sh` las procesa otra vez.
 
-La API no tiene control de acceso, así que solo escucha en tu propia computadora. No la publiques en internet.
+## Qué no hace
+
+- No tiene control de acceso, así que solo escucha en tu propia computadora. No la publiques en internet.
+- No timbra ni consulta al SAT si una factura está vigente o cancelada.
+- No conserva las facturas: el XML se borra al validarlas.
 
 ## Desarrollo
 
@@ -82,7 +118,7 @@ El proyecto sigue [GitHub Spec Kit](https://github.com/github/spec-kit): cada et
 2. **[API sin Kafka](specs/002-recibir-facturas/spec.md):** enviar una factura, validarla al momento y guardar el resultado.
 3. **[Kafka](specs/003-validar-con-kafka/spec.md):** la validación pasa a segundo plano, sin perder ni repetir facturas.
 4. **[Fallas](specs/004-fallas-y-lotes/spec.md):** reintentos, cola de errores y lotes.
-5. **Presentación:** documentación en español e inglés, y ejemplos.
+5. **[Presentación](specs/005-presentacion/spec.md):** documentación en español e inglés, y ejemplos.
 
 **Mejora posterior:** publicar `cfdi-core` en Maven Central, para usarlo como cualquier otra librería en vez de compilarlo desde su tag.
 
