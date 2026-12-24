@@ -1,7 +1,12 @@
 package dev.crisscott.facturas.factura;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.core.io.InputStreamSource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +33,23 @@ public class FacturasServicio {
     repositorio.guardarRecibida(folio, xml);
     avisos.agregar(folio);
     return folio;
+  }
+
+  /**
+   * Guarda todas las facturas de un lote, o ninguna.
+   *
+   * @return un folio por factura, en el mismo orden
+   */
+  @Transactional(rollbackFor = IOException.class)
+  public List<UUID> recibirLote(List<? extends InputStreamSource> facturas) throws IOException {
+    List<UUID> folios = new ArrayList<>();
+    for (InputStreamSource factura : facturas) {
+      // Una a la vez, para no tener el lote completo en memoria.
+      try (InputStream xml = factura.getInputStream()) {
+        folios.add(recibir(xml.readAllBytes()));
+      }
+    }
+    return folios;
   }
 
   public Optional<Factura> buscar(UUID folio) {

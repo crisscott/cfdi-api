@@ -16,6 +16,23 @@ Cuerpo: el XML, con `Content-Type: application/xml` o `text/xml`. Máximo 2 MB (
 
 La validación ocurre después, en segundo plano. El resultado se consulta con el folio.
 
+## `POST /lotes`
+
+Cuerpo: `multipart/form-data`, con 1 a 100 archivos en el campo `facturas`, de hasta 2 MB cada uno.
+
+```json
+{ "facturas": [{ "archivo": "enero.xml", "folio": "…" }] }
+```
+
+Los folios vienen en el orden en que se enviaron los archivos. El lote se acepta completo o se rechaza completo.
+
+| Respuesta | Cuándo |
+| --- | --- |
+| 202 | Se recibieron todas |
+| 400 | No trae facturas, trae un archivo vacío o más de 100, o está mal formado |
+| 413 | Un archivo pasa de 2 MB, o son muchos más de 100 |
+| 415 | No es `multipart/form-data` |
+
 ## `GET /facturas/{folio}`
 
 ```json
@@ -37,13 +54,13 @@ La validación ocurre después, en segundo plano. El resultado se consulta con e
 }
 ```
 
-`estado` es `RECIBIDA` mientras espera su validación, y después `VALIDA` o `INVALIDA`. Mientras espera, `hallazgos` viene vacío.
+`estado` es `RECIBIDA` mientras espera su validación, y después `VALIDA` o `INVALIDA`. Si no se pudo procesar tras los reintentos, es `ERROR`, que no dice nada sobre la factura. En `RECIBIDA` y `ERROR`, `hallazgos` viene vacío.
 
 Los campos sin valor se omiten. Responde 404 si el folio no existe y 400 si no es un UUID.
 
 ## `GET /facturas`
 
-Parámetros opcionales: `estado` (`RECIBIDA`, `VALIDA` o `INVALIDA`), `pagina` (desde 0) y `tamano` (de 1 a 100; 20 si se omite).
+Parámetros opcionales: `estado` (`RECIBIDA`, `VALIDA`, `INVALIDA` o `ERROR`), `pagina` (desde 0) y `tamano` (de 1 a 100; 20 si se omite).
 
 ```json
 { "facturas": [{ "folio": "…", "estado": "INVALIDA", "recibidaEn": "…" }], "pagina": 0, "tamano": 20, "total": 1 }

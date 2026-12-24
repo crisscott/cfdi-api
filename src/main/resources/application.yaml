@@ -26,9 +26,19 @@ spring:
       concurrency: 3
   jackson:
     default-property-inclusion: non_null
+  servlet:
+    multipart:
+      # El límite de 2 MB por archivo y de 100 por lote da un poco más de 200 MB.
+      max-file-size: 2MB
+      max-request-size: 201MB
   mvc:
     problemdetails:
       enabled: true
+
+server:
+  tomcat:
+    # Uno más que el máximo por lote, para que la API explique el error.
+    max-part-count: 101
 
 avisos:
   # Cada cuánto se buscan avisos pendientes de publicar.

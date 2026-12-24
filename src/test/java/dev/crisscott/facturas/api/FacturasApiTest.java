@@ -110,7 +110,7 @@ class FacturasApiTest {
     problema(
         mvc.post().uri("/facturas").contentType(MediaType.APPLICATION_JSON).content("{}").exchange(),
         415,
-        "El envío debe ser XML: usa Content-Type: application/xml.");
+        "Ese Content-Type no se acepta aquí. Tipos aceptados: [application/xml, text/xml].");
     assertThat(guardadas()).isZero();
   }
 
@@ -126,14 +126,18 @@ class FacturasApiTest {
   }
 
   @Test
-  void siUnHallazgoNoSePuedeGuardarSigueEnEsperaYNoSeRegistranSusDatos(CapturedOutput salida) {
-    String folio = folio(enviar("<imposible/>"));
+  void siUnHallazgoNoSePuedeGuardarQuedaEnErrorYNoSeRegistranSusDatos(CapturedOutput salida) {
+    String folio = validada("<imposible/>");
 
-    // La causa sí se registra, pero sin los valores de la fila.
-    await().untilAsserted(() -> assertThat(salida).contains("\"mensaje\""));
-    assertThat(salida).doesNotContain("RFC-SECRETO");
-    assertThat(estado(folio)).isEqualTo("RECIBIDA");
+    assertThat(mvc.get().uri("/facturas/" + folio))
+        .hasStatusOk()
+        .bodyJson()
+        .hasPathSatisfying("$.estado", v -> v.assertThat().isEqualTo("ERROR"))
+        .hasPathSatisfying("$.hallazgos", v -> v.assertThat().asArray().isEmpty());
+    assertThat(listar("?estado=ERROR")).containsExactly(folio);
     assertThat(jdbc.sql("select count(*) from hallazgos").query(Long.class).single()).isZero();
+    // La causa sí se registra, pero sin los valores de la fila.
+    assertThat(salida).contains("\"mensaje\"").doesNotContain("RFC-SECRETO");
   }
 
   @Test
@@ -190,7 +194,7 @@ class FacturasApiTest {
         .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
   }
 
-  /** Envía una factura, espera a que se valide y devuelve su folio. */
+  /** Envía una factura, espera a que se procese y devuelve su folio. */
   private String validada(String xml) {
     String folio = folio(enviar(xml));
     esperarResultado(folio);

@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MultipartException;
 
 /**
  * Da a los errores inesperados el mismo formato que a los demás.
@@ -16,6 +17,13 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 class ErroresInesperados {
 
   private static final Logger LOG = LoggerFactory.getLogger(ErroresInesperados.class);
+
+  @ExceptionHandler
+  ProblemDetail multipartIncorrecto(MultipartException e) {
+    return ProblemDetail.forStatusAndDetail(
+        HttpStatus.BAD_REQUEST,
+        "No se pudo leer el lote. Envía de 1 a 100 archivos como multipart/form-data.");
+  }
 
   @ExceptionHandler
   ProblemDetail inesperado(Exception e) {

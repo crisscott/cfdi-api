@@ -69,6 +69,13 @@ class FacturasRepositorio {
     return true;
   }
 
+  /** Conserva el XML, para poder reintentarla. No cambia una factura que ya tiene resultado. */
+  void marcarError(UUID folio) {
+    jdbc.sql("update facturas set estado = 'ERROR' where folio = ? and estado = 'RECIBIDA'")
+        .param(folio)
+        .update();
+  }
+
   Optional<Factura> buscar(UUID folio) {
     return jdbc.sql("select folio, estado, recibida_en from facturas where folio = ?")
         .param(folio)

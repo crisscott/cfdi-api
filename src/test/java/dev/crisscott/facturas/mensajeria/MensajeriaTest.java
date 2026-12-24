@@ -10,9 +10,13 @@ import dev.crisscott.facturas.factura.Factura;
 import dev.crisscott.facturas.factura.FacturasServicio;
 import dev.crisscott.facturas.factura.ValidacionServicio;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -21,6 +25,7 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.TopicPartition;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,6 +37,7 @@ import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
 import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.listener.MessageListenerContainer;
+import org.springframework.kafka.support.KafkaHeaders;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.kafka.KafkaContainer;
 
@@ -137,12 +143,71 @@ class MensajeriaTest {
   }
 
   @Test
-  void siLaValidacionFallaMuchasVecesLaFacturaNoSePierde() {
-    // Más que los 10 intentos con los que Spring Kafka se rinde si no se configura otra cosa.
-    validador.fallas.set(12);
+  void unaFallaQueSeResuelveEnElTercerReintentoNoDejaRastro() {
+    validador.fallas.set(3);
+    UUID folio = enviar(1, "<valida/>").getFirst();
 
-    esperarResultados(enviar(1, "<valida/>"));
-    assertThat(validador.validaciones).hasValue(13);
+    esperarResultados(List.of(folio));
+
+    assertThat(facturas.buscar(folio).orElseThrow().estado()).isEqualTo(EstadoFactura.VALIDA);
+    assertThat(validador.validaciones).hasValue(4);
+  }
+
+  @Test
+  void unaFacturaQueFallaSiempreSeApartaYLasDemasSiguen() {
+    UUID mala = enviar(1, "<imposible/>").getFirst();
+    // Suficientes para que varias caigan detrás de ella, en su misma partición.
+    List<UUID> buenas = enviar(30, "<valida/>");
+
+    esperarResultados(buenas);
+    esperarResultados(List.of(mala));
+
+    assertThat(facturas.buscar(mala).orElseThrow().estado()).isEqualTo(EstadoFactura.ERROR);
+    assertThat(contar("select count(*) from facturas where estado = 'VALIDA'")).isEqualTo(30);
+    // La primera vez y tres reintentos.
+    assertThat(validador.validaciones).hasValue(34);
+  }
+
+  @Test
+  void laColaDeErroresLlevaElFolioYElTipoDeFallaPeroNingunDato() {
+    UUID folio = enviar(1, "<imposible/>").getFirst();
+
+    var aviso = esperarEnColaDeErrores(folio.toString());
+
+    assertThat(aviso.key()).isEqualTo(folio.toString());
+    Map<String, String> encabezados = new HashMap<>();
+    aviso
+        .headers()
+        .forEach(h -> encabezados.put(h.key(), new String(h.value(), StandardCharsets.UTF_8)));
+    assertThat(encabezados)
+        .containsKey(KafkaHeaders.DLT_EXCEPTION_FQCN)
+        .doesNotContainKeys(
+            KafkaHeaders.DLT_EXCEPTION_MESSAGE, KafkaHeaders.DLT_EXCEPTION_STACKTRACE);
+    assertThat(encabezados.values()).noneMatch(v -> v.contains("RFC-SECRETO"));
+  }
+
+  @Test
+  void unAvisoSinFolioSeApartaSinDetenerALosDemas() {
+    String basura = "no es un folio " + UUID.randomUUID();
+    kafka.send(KafkaConfig.TEMA, 0, "x", basura);
+    List<UUID> folios = enviar(10, "<valida/>");
+
+    assertThat(esperarEnColaDeErrores(basura).value()).isEqualTo(basura);
+    esperarResultados(folios);
+  }
+
+  @Test
+  void unaFacturaEnErrorSeValidaAlReintentarla() throws Exception {
+    validador.fallas.set(4);
+    UUID folio = enviar(1, "<invalida/>").getFirst();
+    esperarResultados(List.of(folio));
+    assertThat(facturas.buscar(folio).orElseThrow().estado()).isEqualTo(EstadoFactura.ERROR);
+
+    jdbc.sql(Files.readString(Path.of("scripts/reintentar-errores.sql"))).update();
+    esperarResultados(List.of(folio));
+
+    assertThat(facturas.buscar(folio).orElseThrow().estado()).isEqualTo(EstadoFactura.INVALIDA);
+    assertThat(contar("select count(*) from facturas where xml is not null")).isZero();
   }
 
   @Test
@@ -209,6 +274,21 @@ class MensajeriaTest {
                         folio ->
                             assertThat(facturas.buscar(folio).orElseThrow().estado())
                                 .isNotEqualTo(EstadoFactura.RECIBIDA)));
+  }
+
+  private ConsumerRecord<String, String> esperarEnColaDeErrores(String contenido) {
+    try (var consumidor = consumidores.createConsumer("prueba-" + UUID.randomUUID(), "")) {
+      consumidor.subscribe(List.of(KafkaConfig.TEMA_ERRORES));
+      List<ConsumerRecord<String, String>> avisos = new ArrayList<>();
+      await()
+          .atMost(ESPERA)
+          .untilAsserted(
+              () -> {
+                consumidor.poll(Duration.ofMillis(200)).forEach(avisos::add);
+                assertThat(avisos).anyMatch(aviso -> contenido.equals(aviso.value()));
+              });
+      return avisos.stream().filter(a -> contenido.equals(a.value())).findFirst().orElseThrow();
+    }
   }
 
   /** Espera a que el grupo dé por leído el aviso que está en {@code offset}. */
