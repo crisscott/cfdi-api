@@ -5,6 +5,6 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
-/** Una factura recibida y el resultado de validarla. El XML no se conserva. */
+/** Una factura y, si ya se validó, sus hallazgos. */
 public record Factura(
     UUID folio, EstadoFactura estado, OffsetDateTime recibidaEn, List<Hallazgo> hallazgos) {}

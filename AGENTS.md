@@ -15,6 +15,7 @@ Habla con Cristopher en español. Los nombres del dominio (`ValidadorFactura`, `
 - **Una sola clase conoce `cfdi-core`:** `ValidadorCfdiCore`. El resto depende de la interfaz `ValidadorFactura`. `DependenciaAisladaTest` falla si otra clase usa la librería.
 - Las pruebas de la API y de Kafka usan un validador falso. El real se prueba en su adaptador y en el arranque de la aplicación.
 - La versión de `cfdi-core` está fija y se sube a propósito, en su propio PR.
+- Kafka entrega cada aviso al menos una vez: todo lo que lo procesa es idempotente. Ver [docs/kafka.md](docs/kafka.md).
 
 ## Privacidad
 

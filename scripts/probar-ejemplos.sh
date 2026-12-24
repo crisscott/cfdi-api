@@ -9,7 +9,12 @@ probar() {
   local archivo=$1 esperado=$2 folio resultado
   folio=$(curl -fsS -H 'Content-Type: application/xml' --data-binary "@$archivo" "$API/facturas" \
     | sed -E 's/.*"folio":"([^"]+)".*/\1/')
-  resultado=$(curl -fsS "$API/facturas/$folio")
+  # La validación ocurre en segundo plano: se consulta hasta 30 segundos.
+  for _ in $(seq 60); do
+    resultado=$(curl -fsS "$API/facturas/$folio")
+    [[ "$resultado" == *'"estado":"RECIBIDA"'* ]] || break
+    sleep 0.5
+  done
   if [[ "$resultado" != *"\"estado\":\"$esperado\""* ]]; then
     echo "$archivo: se esperaba $esperado y se recibió $resultado" >&2
     exit 1

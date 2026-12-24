@@ -1,31 +1,32 @@
 package dev.crisscott.facturas.factura;
 
-import dev.crisscott.facturas.validacion.ResultadoValidacion;
-import dev.crisscott.facturas.validacion.ValidadorFactura;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class FacturasServicio {
 
-  private final ValidadorFactura validador;
   private final FacturasRepositorio repositorio;
+  private final AvisosPendientes avisos;
 
-  FacturasServicio(ValidadorFactura validador, FacturasRepositorio repositorio) {
-    this.validador = validador;
+  FacturasServicio(FacturasRepositorio repositorio, AvisosPendientes avisos) {
     this.repositorio = repositorio;
+    this.avisos = avisos;
   }
 
-  /** Valida la factura, guarda el resultado y devuelve su folio. Cada envío es una factura nueva. */
+  /**
+   * Guarda la factura para validarla después y devuelve su folio. Cada envío es una factura nueva.
+   *
+   * <p>La factura y su aviso se guardan juntos o no se guarda ninguno. No se publica aquí en Kafka
+   * porque no participa en esta transacción: lo hace después {@code PublicadorAvisos}.
+   */
+  @Transactional
   public UUID recibir(byte[] xml) {
-    // Fuera de la transacción, para no ocupar una conexión mientras se valida.
-    ResultadoValidacion resultado = validador.validar(xml);
     UUID folio = UUID.randomUUID();
-    repositorio.guardar(
-        folio,
-        resultado.esValida() ? EstadoFactura.VALIDA : EstadoFactura.INVALIDA,
-        resultado.hallazgos());
+    repositorio.guardarRecibida(folio, xml);
+    avisos.agregar(folio);
     return folio;
   }
 
