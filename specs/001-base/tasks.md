@@ -25,5 +25,5 @@
 ## Phase 5: Polish
 
 - [X] T009 README, `AGENTS.md` y constitución
-- [ ] T010 CI en verde en el PR
+- [X] T010 CI en verde en el PR
 - [ ] T011 Correr `docker compose up --build --wait` en la computadora del mantenedor

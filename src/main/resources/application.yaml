@@ -6,6 +6,15 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/facturas}
     username: ${DB_USER:facturas}
     password: ${DB_PASSWORD:facturas}
+    hikari:
+      data-source-properties:
+        # Un error de PostgreSQL no debe copiar los datos de una factura en los registros.
+        logServerErrorDetail: false
+  jackson:
+    default-property-inclusion: non_null
+  mvc:
+    problemdetails:
+      enabled: true
 
 management:
   endpoints:

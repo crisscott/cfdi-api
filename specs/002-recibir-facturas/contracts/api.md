@@ -1,0 +1,50 @@
+# Contrato de la API
+
+Los errores usan `application/problem+json` (RFC 9457), con `status`, `title` y `detail`.
+
+## `POST /facturas`
+
+Cuerpo: el XML, con `Content-Type: application/xml` o `text/xml`. Máximo 2 MB (2 × 1024 × 1024 bytes).
+
+| Respuesta | Cuándo |
+| --- | --- |
+| 202, con `Location: /facturas/{folio}` y `{"folio": "…"}` | Se recibió |
+| 400 | Cuerpo vacío |
+| 413 | Más de 2 MB |
+| 415 | No dice ser XML |
+| 500 | Falla inesperada; no se guardó nada |
+
+Se responde 202 y no el resultado, aunque en esta etapa ya esté listo. Así el cliente no cambia cuando la validación pase a segundo plano.
+
+## `GET /facturas/{folio}`
+
+```json
+{
+  "folio": "0d0f6d0e-6c0b-4b8e-9a51-0c7d5a1f2b11",
+  "estado": "INVALIDA",
+  "recibidaEn": "2026-12-24T01:30:00Z",
+  "hallazgos": [
+    {
+      "codigo": "IMP-002",
+      "severidad": "ERROR",
+      "ruta": "/cfdi:Comprobante/…/@Importe",
+      "mensaje": "…",
+      "referencia": "…",
+      "esperado": "100.00",
+      "encontrado": "90.00"
+    }
+  ]
+}
+```
+
+Los campos sin valor se omiten. Responde 404 si el folio no existe y 400 si no es un UUID.
+
+## `GET /facturas`
+
+Parámetros opcionales: `estado` (`VALIDA` o `INVALIDA`), `pagina` (desde 0) y `tamano` (de 1 a 100; 20 si se omite).
+
+```json
+{ "facturas": [{ "folio": "…", "estado": "INVALIDA", "recibidaEn": "…" }], "pagina": 0, "tamano": 20, "total": 1 }
+```
+
+Responde 400 si un parámetro no es válido.
