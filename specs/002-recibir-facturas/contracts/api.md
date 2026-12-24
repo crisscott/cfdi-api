@@ -12,6 +12,7 @@ Cuerpo: el XML, con `Content-Type: application/xml` o `text/xml`. Máximo 2 MB (
 | 400 | Cuerpo vacío |
 | 413 | Más de 2 MB |
 | 415 | No dice ser XML |
+| 500 | Falla inesperada; no se guardó nada |
 
 Se responde 202 y no el resultado, aunque en esta etapa ya esté listo. Así el cliente no cambia cuando la validación pase a segundo plano.
 

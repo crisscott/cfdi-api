@@ -2,7 +2,7 @@
 
 API que recibe facturas CFDI 4.0 (las facturas electrónicas del SAT de México), las valida y guarda el resultado para consultarlo. La validación la hace [Asistente CFDI](https://github.com/crisscott/cfdi-assistant), con más de 250 reglas.
 
-> **En construcción.** Por ahora la aplicación arranca, se conecta a PostgreSQL y tiene el validador integrado. Todavía no recibe facturas.
+> **En construcción.** Ya recibe, valida y consulta facturas. Kafka entra en la siguiente etapa.
 
 ## Correrla
 
@@ -10,10 +10,24 @@ Solo necesitas Docker:
 
 ```sh
 docker compose up --build --wait
-curl http://localhost:8080/actuator/health
+```
+
+Envía una de las facturas ficticias de [`ejemplos/`](ejemplos/) y consulta el resultado con el folio que recibes:
+
+```sh
+curl -H 'Content-Type: application/xml' --data-binary @ejemplos/factura-invalida.xml http://localhost:8080/facturas
+curl http://localhost:8080/facturas/FOLIO
 ```
 
 La primera vez tarda unos minutos, porque compila el validador desde su código.
+
+| Ruta | Para qué sirve |
+| --- | --- |
+| `POST /facturas` | Enviar un XML de hasta 2 MB. Responde 202 con un folio |
+| `GET /facturas/{folio}` | Consultar el estado y los hallazgos |
+| `GET /facturas?estado=INVALIDA` | Listar por estado, con `pagina` y `tamano` |
+
+El detalle está en el [contrato de la API](specs/002-recibir-facturas/contracts/api.md). El XML no se guarda: quedan el estado y los hallazgos.
 
 La API no tiene control de acceso, así que solo escucha en tu propia computadora. No la publiques en internet.
 
@@ -45,7 +59,7 @@ Solo el adaptador conoce la librería, y una prueba falla si otra clase la usa. 
 | Lenguaje | Java 25 |
 | Base | Spring Boot 4.2 |
 | Mensajería | Kafka 4.4 con Spring Kafka (etapa 3) |
-| Datos | PostgreSQL 18, con Flyway (etapa 2) |
+| Datos | PostgreSQL 18, con Flyway |
 | Pruebas | JUnit, AssertJ y Testcontainers |
 | Entorno | Docker Compose y GitHub Actions |
 
@@ -54,7 +68,7 @@ Solo el adaptador conoce la librería, y una prueba falla si otra clase la usa. 
 El proyecto sigue [GitHub Spec Kit](https://github.com/github/spec-kit): cada etapa tiene su especificación en [`specs/`](specs/).
 
 1. **[Base](specs/001-base/spec.md):** proyecto, Docker Compose, CI y el validador funcionando dentro de Spring Boot.
-2. **API sin Kafka:** enviar una factura, validarla al momento y guardar el resultado.
+2. **[API sin Kafka](specs/002-recibir-facturas/spec.md):** enviar una factura, validarla al momento y guardar el resultado.
 3. **Kafka:** la validación pasa a segundo plano, sin perder ni repetir facturas.
 4. **Fallas:** reintentos, cola de errores y lotes.
 5. **Presentación:** documentación en español e inglés, y ejemplos.
