@@ -1,12 +1,11 @@
 package dev.crisscott.facturas.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
-import dev.crisscott.facturas.validacion.Hallazgo;
-import dev.crisscott.facturas.validacion.ResultadoValidacion;
-import dev.crisscott.facturas.validacion.Severidad;
-import dev.crisscott.facturas.validacion.ValidadorFactura;
-import java.nio.charset.StandardCharsets;
+import dev.crisscott.facturas.Contenedores;
+import dev.crisscott.facturas.ValidadorFalso;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -17,62 +16,28 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Primary;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
-/** La API con un PostgreSQL real y un validador falso, que responde según el contenido enviado. */
-@SpringBootTest
+/** La API con PostgreSQL y Kafka reales, y un validador falso. */
+@SpringBootTest(properties = {"avisos.intervalo=50ms", "avisos.espera-reintento=200ms"})
 @AutoConfigureMockMvc
-@Testcontainers
+@Import({Contenedores.class, ValidadorFalso.class})
 @ExtendWith(OutputCaptureExtension.class)
 class FacturasApiTest {
-
-  private static final Hallazgo ERROR =
-      new Hallazgo("X-002", Severidad.ERROR, "/a/@b", "No cuadra", "Anexo", "100", "90", null);
-  private static final Hallazgo AVISO =
-      new Hallazgo("X-001", Severidad.AVISO, null, "Revisa esto", "Anexo", null, null, "nota");
-
-  /** La base exige un mensaje, así que este hallazgo no se puede guardar. */
-  private static final Hallazgo IMPOSIBLE =
-      new Hallazgo("X-003", Severidad.ERROR, null, null, "Anexo", null, "RFC-SECRETO", null);
-
-  @TestConfiguration
-  static class ValidadorFalso {
-    @Bean
-    @Primary
-    ValidadorFactura validadorFalso() {
-      return xml ->
-          switch (new String(xml, StandardCharsets.UTF_8).strip()) {
-            case "<invalida/>" -> new ResultadoValidacion(List.of(ERROR, AVISO));
-            case "<aviso/>" -> new ResultadoValidacion(List.of(AVISO));
-            case "<imposible/>" -> new ResultadoValidacion(List.of(ERROR, IMPOSIBLE));
-            case "<falla/>" -> throw new IllegalStateException("falla de prueba");
-            default -> new ResultadoValidacion(List.of());
-          };
-    }
-  }
-
-  @Container @ServiceConnection
-  static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18");
 
   @Autowired private MockMvcTester mvc;
   @Autowired private JdbcClient jdbc;
 
   @BeforeEach
   void vaciar() {
-    jdbc.sql("truncate facturas, hallazgos").update();
+    jdbc.sql("truncate facturas, hallazgos, avisos_pendientes").update();
   }
 
   @Test
@@ -81,6 +46,7 @@ class FacturasApiTest {
     String folio = folio(envio);
 
     assertThat(envio).hasStatus(202).hasHeader("Location", "/facturas/" + folio);
+    esperarResultado(folio);
     assertThat(mvc.get().uri("/facturas/" + folio))
         .hasStatusOk()
         .bodyJson()
@@ -92,7 +58,7 @@ class FacturasApiTest {
 
   @Test
   void unaFacturaConErroresGuardaSusHallazgosEnOrdenYSinCamposVacios() {
-    assertThat(mvc.get().uri("/facturas/" + folio(enviar("<invalida/>"))))
+    assertThat(mvc.get().uri("/facturas/" + validada("<invalida/>")))
         .hasStatusOk()
         .bodyJson()
         .hasPathSatisfying("$.estado", v -> v.assertThat().isEqualTo("INVALIDA"))
@@ -112,7 +78,7 @@ class FacturasApiTest {
 
   @Test
   void losAvisosNoInvalidan() {
-    assertThat(mvc.get().uri("/facturas/" + folio(enviar("<aviso/>"))))
+    assertThat(mvc.get().uri("/facturas/" + validada("<aviso/>")))
         .bodyJson()
         .hasPathSatisfying("$.estado", v -> v.assertThat().isEqualTo("VALIDA"))
         .hasPathSatisfying("$.hallazgos.length()", v -> v.assertThat().isEqualTo(1));
@@ -149,20 +115,25 @@ class FacturasApiTest {
   }
 
   @Test
-  void siElValidadorFallaNoGuardaNada() {
-    problema(enviar("<falla/>"), 500, "Ocurrió un error inesperado. Intenta de nuevo.");
-    assertThat(guardadas()).isZero();
+  void siNoSePuedeGuardarElAvisoTampocoQuedaLaFactura() {
+    jdbc.sql("alter table avisos_pendientes rename to sin_avisos").update();
+    try {
+      problema(enviar("<valida/>"), 500, "Ocurrió un error inesperado. Intenta de nuevo.");
+      assertThat(guardadas()).isZero();
+    } finally {
+      jdbc.sql("alter table sin_avisos rename to avisos_pendientes").update();
+    }
   }
 
   @Test
-  void siUnHallazgoNoSePuedeGuardarNoQuedaNadaNiSeRegistranSusDatos(CapturedOutput salida) {
-    problema(enviar("<imposible/>"), 500, "Ocurrió un error inesperado. Intenta de nuevo.");
+  void siUnHallazgoNoSePuedeGuardarSigueEnEsperaYNoSeRegistranSusDatos(CapturedOutput salida) {
+    String folio = folio(enviar("<imposible/>"));
 
-    assertThat(guardadas()).isZero();
-    assertThat(jdbc.sql("select count(*) from hallazgos").query(Long.class).single()).isZero();
     // La causa sí se registra, pero sin los valores de la fila.
-    assertThat(salida).contains("Error inesperado", "\"mensaje\"");
+    await().untilAsserted(() -> assertThat(salida).contains("\"mensaje\""));
     assertThat(salida).doesNotContain("RFC-SECRETO");
+    assertThat(estado(folio)).isEqualTo("RECIBIDA");
+    assertThat(jdbc.sql("select count(*) from hallazgos").query(Long.class).single()).isZero();
   }
 
   @Test
@@ -181,9 +152,9 @@ class FacturasApiTest {
 
   @Test
   void listaPorEstadoConLasMasRecientesPrimero() {
-    String primera = folio(enviar("<invalida/>"));
-    enviar("<valida/>");
-    String ultima = folio(enviar("<invalida/>"));
+    String primera = validada("<invalida/>");
+    validada("<valida/>");
+    String ultima = validada("<invalida/>");
 
     assertThat(listar("?estado=INVALIDA")).containsExactly(ultima, primera);
     assertThat(listar("")).hasSize(3);
@@ -217,6 +188,26 @@ class FacturasApiTest {
     assertThat(mvc.get().uri("/facturas?" + parametro))
         .hasStatus(400)
         .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+  }
+
+  /** Envía una factura, espera a que se valide y devuelve su folio. */
+  private String validada(String xml) {
+    String folio = folio(enviar(xml));
+    esperarResultado(folio);
+    return folio;
+  }
+
+  private void esperarResultado(String folio) {
+    await()
+        .atMost(Duration.ofSeconds(30))
+        .untilAsserted(() -> assertThat(estado(folio)).isNotEqualTo("RECIBIDA"));
+  }
+
+  private String estado(String folio) {
+    return jdbc.sql("select estado from facturas where folio = ?")
+        .param(UUID.fromString(folio))
+        .query(String.class)
+        .single();
   }
 
   private MvcTestResult enviar(String xml) {

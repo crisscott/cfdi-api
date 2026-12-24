@@ -14,7 +14,7 @@ Cuerpo: el XML, con `Content-Type: application/xml` o `text/xml`. Máximo 2 MB (
 | 415 | No dice ser XML |
 | 500 | Falla inesperada; no se guardó nada |
 
-Se responde 202 y no el resultado, aunque en esta etapa ya esté listo. Así el cliente no cambia cuando la validación pase a segundo plano.
+La validación ocurre después, en segundo plano. El resultado se consulta con el folio.
 
 ## `GET /facturas/{folio}`
 
@@ -37,11 +37,13 @@ Se responde 202 y no el resultado, aunque en esta etapa ya esté listo. Así el 
 }
 ```
 
+`estado` es `RECIBIDA` mientras espera su validación, y después `VALIDA` o `INVALIDA`. Mientras espera, `hallazgos` viene vacío.
+
 Los campos sin valor se omiten. Responde 404 si el folio no existe y 400 si no es un UUID.
 
 ## `GET /facturas`
 
-Parámetros opcionales: `estado` (`VALIDA` o `INVALIDA`), `pagina` (desde 0) y `tamano` (de 1 a 100; 20 si se omite).
+Parámetros opcionales: `estado` (`RECIBIDA`, `VALIDA` o `INVALIDA`), `pagina` (desde 0) y `tamano` (de 1 a 100; 20 si se omite).
 
 ```json
 { "facturas": [{ "folio": "…", "estado": "INVALIDA", "recibidaEn": "…" }], "pagina": 0, "tamano": 20, "total": 1 }

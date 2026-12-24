@@ -10,11 +10,31 @@ spring:
       data-source-properties:
         # Un error de PostgreSQL no debe copiar los datos de una factura en los registros.
         logServerErrorDetail: false
+  kafka:
+    bootstrap-servers: ${KAFKA_SERVERS:localhost:9092}
+    producer:
+      # Con Kafka caído, se rinde pronto y suelta la conexión a la base. El aviso sigue pendiente.
+      properties:
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
+    consumer:
+      group-id: validador
+      # Un grupo nuevo empieza por el primer aviso, no por los que lleguen después.
+      auto-offset-reset: earliest
+    listener:
+      concurrency: 3
   jackson:
     default-property-inclusion: non_null
   mvc:
     problemdetails:
       enabled: true
+
+avisos:
+  # Cada cuánto se buscan avisos pendientes de publicar.
+  intervalo: 500ms
+  # Cuánto se espera para volver a procesar un aviso que falló.
+  espera-reintento: 5s
 
 management:
   endpoints:

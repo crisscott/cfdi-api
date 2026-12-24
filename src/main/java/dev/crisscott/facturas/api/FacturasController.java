@@ -35,7 +35,7 @@ class FacturasController {
 
   record Recibida(UUID folio) {}
 
-  /** Responde 202 y no el resultado: el cliente siempre lo consulta con su folio. */
+  /** Responde antes de validar: el resultado se consulta con el folio. */
   @PostMapping(consumes = {MediaType.APPLICATION_XML_VALUE, MediaType.TEXT_XML_VALUE})
   ResponseEntity<Recibida> recibir(InputStream cuerpo) throws IOException {
     // Un byte de más basta para saber que se pasó, aunque no llegue Content-Length.

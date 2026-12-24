@@ -22,4 +22,4 @@
 
 - [X] T008 Facturas de ejemplo en `ejemplos/`, README y envío de una factura en el trabajo `compose` del CI (SC-002)
 - [X] T009 `./mvnw verify`, arranque con Docker y revisión del diff
-- [ ] T010 CI en verde en el PR
+- [X] T010 CI en verde en el PR

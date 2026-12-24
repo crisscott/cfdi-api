@@ -21,12 +21,41 @@ class FacturasRepositorio {
     this.lotes = lotes;
   }
 
-  /** Guarda la factura con todos sus hallazgos, o nada. */
-  @Transactional
-  void guardar(UUID folio, EstadoFactura estado, List<Hallazgo> hallazgos) {
-    jdbc.sql("insert into facturas (folio, estado) values (?, ?)")
-        .params(folio, estado.name())
+  void guardarRecibida(UUID folio, byte[] xml) {
+    jdbc.sql("insert into facturas (folio, estado, xml) values (?, 'RECIBIDA', ?)")
+        .params(folio, xml)
         .update();
+  }
+
+  /** El XML de una factura que espera su validación, o vacío si no existe o ya se validó. */
+  Optional<byte[]> xmlPorValidar(UUID folio) {
+    return jdbc.sql("select xml from facturas where folio = ? and estado = 'RECIBIDA'")
+        .param(folio)
+        .query((fila, n) -> fila.getBytes("xml"))
+        .optional();
+  }
+
+  /**
+   * Guarda el resultado y borra el XML, solo si la factura sigue en espera.
+   *
+   * <p>Si dos avisos iguales llegan aquí a la vez, el segundo espera a que termine la transacción del
+   * primero, encuentra otro estado y no guarda nada.
+   *
+   * @return {@code false} si la factura ya tenía resultado
+   */
+  @Transactional
+  boolean guardarResultado(UUID folio, EstadoFactura estado, List<Hallazgo> hallazgos) {
+    int cambiadas =
+        jdbc.sql(
+                """
+                update facturas set estado = ?, xml = null
+                where folio = ? and estado = 'RECIBIDA'
+                """)
+            .params(estado.name(), folio)
+            .update();
+    if (cambiadas == 0) {
+      return false;
+    }
     // JdbcClient no inserta en lote, y una factura puede traer miles de hallazgos.
     lotes.batchUpdate(
         """
@@ -37,6 +66,7 @@ class FacturasRepositorio {
         IntStream.range(0, hallazgos.size())
             .mapToObj(orden -> fila(folio, orden, hallazgos.get(orden)))
             .toList());
+    return true;
   }
 
   Optional<Factura> buscar(UUID folio) {
