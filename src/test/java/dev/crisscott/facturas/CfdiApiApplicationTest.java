@@ -28,13 +28,6 @@ class CfdiApiApplicationTest {
   @Autowired private ValidadorFactura validador;
 
   @Test
-  void estaSanaCuandoAlcanzaLaBaseDeDatos() throws Exception {
-    mvc.perform(get("/actuator/health"))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.status").value("UP"));
-  }
-
-  @Test
   void unaFacturaConErroresSeEnviaYSeConsultaConElMismoResultado() throws Exception {
     byte[] xml =
         new ClassPathResource("dev/crisscott/cfdi/fixtures/cfdi/imp-002/retencion.xml")

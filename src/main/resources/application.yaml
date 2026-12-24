@@ -46,8 +46,19 @@ avisos:
   # Cuánto se espera para volver a procesar un aviso que falló.
   espera-reintento: 5s
 
+# La salud y las métricas van en otro puerto, que no se abre fuera de esta computadora.
 management:
+  server:
+    port: 8081
+    address: ${ADMIN_ADDRESS:127.0.0.1}
   endpoints:
     web:
       exposure:
-        include: health
+        include: health, prometheus
+  metrics:
+    distribution:
+      # Los límites de cada histograma: con ellos se calculan los percentiles.
+      slo:
+        http.server.requests: 5ms, 10ms, 25ms, 50ms, 100ms, 250ms, 500ms, 1s, 2500ms, 5s, 10s
+        facturas.validacion: 5ms, 10ms, 25ms, 50ms, 100ms, 250ms, 500ms, 1s, 2500ms, 5s, 10s
+        facturas.espera: 100ms, 250ms, 500ms, 1s, 2500ms, 5s, 10s, 30s, 1m, 5m, 15m, 1h

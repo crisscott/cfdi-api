@@ -4,7 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends git unzip && rm
 
 COPY .mvn .mvn
 COPY mvnw pom.xml ./
-COPY scripts scripts
+COPY scripts/instalar-cfdi-core.sh scripts/
 # En su propia capa: solo se repite si cambia el script o el pom, no con cada cambio de código.
 RUN scripts/instalar-cfdi-core.sh
 

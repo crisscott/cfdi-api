@@ -101,6 +101,26 @@ scripts/claves.sh revocar 1         # the key stops working immediately
 
 A client can have several keys, to switch from one to another without downtime. The database stores only their hash, so a lost key can't be recovered: revoke it and create another.
 
+## Metrics
+
+The dashboard is optional. With the system already running:
+
+```sh
+docker compose --profile metricas up --build --wait
+```
+
+Open it at <http://localhost:3000>. It shows, in Spanish, how many invoices arrive and are validated, how long they wait and how many ended up in error:
+
+![Grafana dashboard with the invoices received, validated and waiting](docs/img/tablero.png)
+
+To see it move, run the load test, which needs nothing installed:
+
+```sh
+scripts/prueba-de-carga.sh 5000
+```
+
+[How much it can take](docs/rendimiento.en.md) has the numbers it gave and a comparison with the version without Kafka.
+
 ## What it doesn't do
 
 - It isn't ready for the internet: it lacks HTTPS and a request limit per client. That is why it only listens on your own computer.
@@ -139,6 +159,7 @@ The API stores the invoice and responds. Then a Kafka message triggers its valid
 | Access | Spring Security |
 | Messaging | Kafka 4.4 with Spring Kafka |
 | Data | PostgreSQL 18, with Flyway |
+| Metrics | Micrometer, Prometheus and Grafana |
 | Tests | JUnit, AssertJ and Testcontainers |
 | Environment | Docker Compose and GitHub Actions |
 
@@ -152,6 +173,7 @@ The project follows [GitHub Spec Kit](https://github.com/github/spec-kit): each 
 4. **[Failures](specs/004-fallas-y-lotes/spec.md):** retries, dead letter topic and batches.
 5. **[Presentation](specs/005-presentacion/spec.md):** documentation in Spanish and English, and examples.
 6. **[Access control](specs/006-control-de-acceso/spec.md):** one key per client, and each one sees only its own invoices.
+7. **[Metrics and load test](specs/007-metricas-y-carga/spec.md):** a dashboard, and measured numbers.
 
 **Later improvement:** publish `cfdi-core` to Maven Central, to use it like any other library instead of building it from its tag.
 

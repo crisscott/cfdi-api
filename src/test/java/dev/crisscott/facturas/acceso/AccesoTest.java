@@ -92,15 +92,6 @@ class AccesoTest {
     rechazada(mvc.get().uri(ruta).exchange());
   }
 
-  @Test
-  void laSaludSeConsultaSinClaveYNoDaDetalles() {
-    assertThat(mvc.get().uri("/actuator/health"))
-        .hasStatusOk()
-        .bodyText()
-        .contains("\"status\":\"UP\"")
-        .doesNotContain("components", "PostgreSQL");
-  }
-
   @ParameterizedTest
   @ValueSource(
       strings = {

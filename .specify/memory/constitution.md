@@ -25,8 +25,9 @@ Razón: es lo que justifica usar mensajería. Aplica desde la etapa que la intro
 - El mensaje de Kafka lleva solo el folio, NUNCA el XML ni datos del contribuyente.
 - El XML se borra de la base al terminar la validación.
 - Los registros NO DEBEN mostrar RFC, nombres ni montos.
-- Toda ruta DEBE pedir la clave de un cliente, salvo la revisión de salud, y un cliente NO DEBE
-  obtener datos de otro.
+- Toda ruta DEBE pedir la clave de un cliente, y un cliente NO DEBE obtener datos de otro. Solo se
+  exceptúan la salud y las métricas, en un puerto aparte que no se abre fuera de Docker.
+- Las métricas NO DEBEN llevar folios, clientes ni datos de la factura.
 - De las claves se guarda solo su hash. NUNCA aparecen en los registros ni en el repo.
 - Mientras no haya HTTPS ni límite de peticiones, los puertos se abren solo en `127.0.0.1`.
 - NO DEBE usarse código, nombres internos ni datos de empleadores actuales o anteriores del autor.
@@ -77,4 +78,4 @@ Razón: un proyecto que nadie puede correr no se puede evaluar.
 - Cada `plan.md` pasa el "Constitution Check" antes de implementar. Una excepción se justifica por
   escrito en el plan.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-24
+**Version**: 1.2.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-24
