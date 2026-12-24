@@ -1,5 +1,6 @@
 package dev.crisscott.facturas.api;
 
+import dev.crisscott.facturas.acceso.Cliente;
 import dev.crisscott.facturas.factura.FacturasServicio;
 import java.io.IOException;
 import java.util.List;
@@ -7,6 +8,7 @@ import java.util.UUID;
 import java.util.stream.IntStream;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -33,7 +35,10 @@ class LotesController {
   /** El tamaño de cada archivo lo limita {@code spring.servlet.multipart.max-file-size}. */
   @PostMapping(path = "/lotes", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   @ResponseStatus(HttpStatus.ACCEPTED)
-  Lote recibir(@RequestParam("facturas") List<MultipartFile> archivos) throws IOException {
+  Lote recibir(
+      @AuthenticationPrincipal Cliente cliente,
+      @RequestParam("facturas") List<MultipartFile> archivos)
+      throws IOException {
     if (archivos.size() > MAXIMO_FACTURAS) {
       throw new ResponseStatusException(
           HttpStatus.BAD_REQUEST, "Un lote lleva como máximo " + MAXIMO_FACTURAS + " facturas.");
@@ -44,7 +49,7 @@ class LotesController {
             HttpStatus.BAD_REQUEST, "El archivo " + (i + 1) + " del lote está vacío.");
       }
     }
-    List<UUID> folios = facturas.recibirLote(archivos);
+    List<UUID> folios = facturas.recibirLote(cliente.id(), archivos);
     return new Lote(
         IntStream.range(0, folios.size())
             .mapToObj(i -> new Recibida(archivos.get(i).getOriginalFilename(), folios.get(i)))

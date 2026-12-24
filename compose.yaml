@@ -1,5 +1,5 @@
-# Todo lo necesario para correr la API en una computadora. La API no pide usuario, así que los
-# puertos solo se abren en la propia máquina (127.0.0.1).
+# Todo lo necesario para correr la API en una computadora. No hay HTTPS ni límite de peticiones, así
+# que los puertos solo se abren en la propia máquina (127.0.0.1).
 services:
   postgres:
     image: postgres:18

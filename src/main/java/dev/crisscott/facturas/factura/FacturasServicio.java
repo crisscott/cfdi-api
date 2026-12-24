@@ -28,9 +28,9 @@ public class FacturasServicio {
    * porque no participa en esta transacción: lo hace después {@code PublicadorAvisos}.
    */
   @Transactional
-  public UUID recibir(byte[] xml) {
+  public UUID recibir(UUID cliente, byte[] xml) {
     UUID folio = UUID.randomUUID();
-    repositorio.guardarRecibida(folio, xml);
+    repositorio.guardarRecibida(folio, cliente, xml);
     avisos.agregar(folio);
     return folio;
   }
@@ -41,23 +41,25 @@ public class FacturasServicio {
    * @return un folio por factura, en el mismo orden
    */
   @Transactional(rollbackFor = IOException.class)
-  public List<UUID> recibirLote(List<? extends InputStreamSource> facturas) throws IOException {
+  public List<UUID> recibirLote(UUID cliente, List<? extends InputStreamSource> facturas)
+      throws IOException {
     List<UUID> folios = new ArrayList<>();
     for (InputStreamSource factura : facturas) {
       // Una a la vez, para no tener el lote completo en memoria.
       try (InputStream xml = factura.getInputStream()) {
-        folios.add(recibir(xml.readAllBytes()));
+        folios.add(recibir(cliente, xml.readAllBytes()));
       }
     }
     return folios;
   }
 
-  public Optional<Factura> buscar(UUID folio) {
-    return repositorio.buscar(folio);
+  /** Vacío si el folio no existe o es de otro cliente. */
+  public Optional<Factura> buscar(UUID cliente, UUID folio) {
+    return repositorio.buscar(cliente, folio);
   }
 
-  /** Las más recientes primero. Con {@code estado} nulo, las de todos los estados. */
-  public PaginaFacturas listar(EstadoFactura estado, int pagina, int tamano) {
-    return repositorio.listar(estado, pagina, tamano);
+  /** Las del cliente, las más recientes primero. Con {@code estado} nulo, las de todos los estados. */
+  public PaginaFacturas listar(UUID cliente, EstadoFactura estado, int pagina, int tamano) {
+    return repositorio.listar(cliente, estado, pagina, tamano);
   }
 }

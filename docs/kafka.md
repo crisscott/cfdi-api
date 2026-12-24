@@ -84,6 +84,8 @@ Dentro de una partición los avisos se leen en orden. Si uno falla y se reintent
 
 **Solución: reintentos con límite y una cola de errores (*dead letter topic*).** Tras tres reintentos, el aviso se copia al tema `facturas-recibidas-dlt`, la factura queda en `ERROR` y la partición avanza. Está en `KafkaConfig.manejoDeFallas`.
 
+La cuenta de reintentos vive en la memoria del lector. Si la partición pasa a otro a la mitad, el nuevo empieza desde cero: la factura puede intentarse alguna vez de más, pero no se pierde.
+
 El orden importa: primero la cola de errores, luego el estado y al final se da por leído. Si algo falla a la mitad, todo se repite.
 
 **No todas las fallas son de la factura.** Si PostgreSQL está caído, fallan todas. Con el mismo límite, una caída de un minuto mandaría a `ERROR` facturas que no tienen nada malo. Por eso, mientras la base no responde, se reintenta sin límite.
@@ -137,7 +139,8 @@ docker compose exec kafka /opt/kafka/bin/kafka-consumer-groups.sh \
 
 ```sh
 docker compose stop kafka
-curl -H 'Content-Type: application/xml' --data-binary @ejemplos/factura-valida.xml http://localhost:8080/facturas
+CLAVE=$(scripts/claves.sh crear mi-tienda)
+curl -H "Authorization: Bearer $CLAVE" -H 'Content-Type: application/xml' --data-binary @ejemplos/factura-valida.xml http://localhost:8080/facturas
 docker compose exec postgres psql -U facturas -c 'select * from avisos_pendientes'
 docker compose start kafka
 ```

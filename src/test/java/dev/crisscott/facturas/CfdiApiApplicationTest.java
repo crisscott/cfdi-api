@@ -21,7 +21,7 @@ import org.springframework.test.web.servlet.MockMvc;
 /** La aplicación completa, con PostgreSQL, Kafka y el validador reales. */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(Contenedores.class)
+@Import({Contenedores.class, ClienteDePrueba.class})
 class CfdiApiApplicationTest {
 
   @Autowired private MockMvc mvc;

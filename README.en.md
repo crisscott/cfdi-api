@@ -16,6 +16,7 @@ The code, the routes and the API messages are in Spanish. The words you will see
 | `estado` | Status |
 | `RECIBIDA`, `VALIDA`, `INVALIDA`, `ERROR` | Received, valid, invalid, could not be processed |
 | `hallazgo` | Finding: a problem found in the invoice |
+| `cliente`, `clave` | Client: a system that sends invoices. Its API key |
 | `aviso` | Notice: the Kafka message that asks for a validation |
 
 ## Run it
@@ -28,10 +29,16 @@ docker compose up --build --wait
 
 The first run takes a few minutes, because it builds the validator from source.
 
+Create a key for your client. It is shown only once, and here it stays in your terminal session:
+
+```sh
+CLAVE=$(scripts/claves.sh crear mi-tienda)
+```
+
 Send one of the fictional invoices in [`ejemplos/`](ejemplos/):
 
 ```sh
-curl -H 'Content-Type: application/xml' --data-binary @ejemplos/factura-invalida.xml http://localhost:8080/facturas
+curl -H "Authorization: Bearer $CLAVE" -H 'Content-Type: application/xml' --data-binary @ejemplos/factura-invalida.xml http://localhost:8080/facturas
 ```
 
 ```json
@@ -41,7 +48,7 @@ curl -H 'Content-Type: application/xml' --data-binary @ejemplos/factura-invalida
 Use that ID to get the result. If it still says `RECIBIDA`, ask again in a moment:
 
 ```sh
-curl http://localhost:8080/facturas/9cfe0b07-ecbb-483d-8f8e-57dd523c6929
+curl -H "Authorization: Bearer $CLAVE" http://localhost:8080/facturas/9cfe0b07-ecbb-483d-8f8e-57dd523c6929
 ```
 
 ```json
@@ -68,7 +75,7 @@ The message says that the invoice declares a withholding of 90.00, but its line 
 To send several at once, repeat the `facturas` field:
 
 ```sh
-curl -F facturas=@ejemplos/factura-valida.xml -F facturas=@ejemplos/factura-invalida.xml http://localhost:8080/lotes
+curl -H "Authorization: Bearer $CLAVE" -F facturas=@ejemplos/factura-valida.xml -F facturas=@ejemplos/factura-invalida.xml http://localhost:8080/lotes
 ```
 
 | Route | What it does |
@@ -82,9 +89,21 @@ The details are in the [API contract](specs/002-recibir-facturas/contracts/api.m
 
 If an invoice can't be processed after three retries, it ends up in `ERROR`. Once the cause is fixed, `scripts/reintentar-errores.sh` processes those invoices again.
 
+## Clients and keys
+
+Each client sends its key in `Authorization: Bearer` and sees only its own invoices. Another client's invoice ID gets the same response as one that doesn't exist.
+
+```sh
+scripts/claves.sh crear mi-tienda   # creates a key, and the client if it doesn't exist
+scripts/claves.sh listar            # lists the keys, without their value
+scripts/claves.sh revocar 1         # the key stops working immediately
+```
+
+A client can have several keys, to switch from one to another without downtime. The database stores only their hash, so a lost key can't be recovered: revoke it and create another.
+
 ## What it doesn't do
 
-- It has no access control, so it only listens on your own computer. Don't expose it to the internet.
+- It isn't ready for the internet: it lacks HTTPS and a request limit per client. That is why it only listens on your own computer.
 - It doesn't stamp invoices or ask the SAT whether one is active or cancelled.
 - It doesn't keep the invoices: the XML is deleted once validated.
 
@@ -117,6 +136,7 @@ The API stores the invoice and responds. Then a Kafka message triggers its valid
 | --- | --- |
 | Language | Java 25 |
 | Framework | Spring Boot 4.2 |
+| Access | Spring Security |
 | Messaging | Kafka 4.4 with Spring Kafka |
 | Data | PostgreSQL 18, with Flyway |
 | Tests | JUnit, AssertJ and Testcontainers |
@@ -131,6 +151,7 @@ The project follows [GitHub Spec Kit](https://github.com/github/spec-kit): each 
 3. **[Kafka](specs/003-validar-con-kafka/spec.md):** validation moves to the background, without losing or repeating invoices.
 4. **[Failures](specs/004-fallas-y-lotes/spec.md):** retries, dead letter topic and batches.
 5. **[Presentation](specs/005-presentacion/spec.md):** documentation in Spanish and English, and examples.
+6. **[Access control](specs/006-control-de-acceso/spec.md):** one key per client, and each one sees only its own invoices.
 
 **Later improvement:** publish `cfdi-core` to Maven Central, to use it like any other library instead of building it from its tag.
 

@@ -86,6 +86,8 @@ Within a partition, messages are read in order. If one fails and is retried with
 
 **Solution: limited retries and a dead letter topic.** After three retries, the message is copied to the `facturas-recibidas-dlt` topic, the invoice ends up in `ERROR` and the partition moves on. This is in `KafkaConfig.manejoDeFallas`.
 
+The retry count lives in the consumer's memory. If the partition moves to another one halfway through, the new one starts from zero: the invoice may be tried a few extra times, but it isn't lost.
+
 The order matters: first the dead letter topic, then the status, and only then is the message marked as read. If something fails halfway, everything is repeated.
 
 **Not every failure is about the invoice.** If PostgreSQL is down, they all fail. With the same limit, a one-minute outage would send invoices with nothing wrong to `ERROR`. So while the database doesn't respond, retries have no limit.
@@ -139,7 +141,8 @@ docker compose exec kafka /opt/kafka/bin/kafka-consumer-groups.sh \
 
 ```sh
 docker compose stop kafka
-curl -H 'Content-Type: application/xml' --data-binary @ejemplos/factura-valida.xml http://localhost:8080/facturas
+CLAVE=$(scripts/claves.sh crear mi-tienda)
+curl -H "Authorization: Bearer $CLAVE" -H 'Content-Type: application/xml' --data-binary @ejemplos/factura-valida.xml http://localhost:8080/facturas
 docker compose exec postgres psql -U facturas -c 'select * from avisos_pendientes'
 docker compose start kafka
 ```

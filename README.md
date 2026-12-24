@@ -18,10 +18,16 @@ docker compose up --build --wait
 
 La primera vez tarda unos minutos, porque compila el validador desde su código.
 
+Crea una clave para tu cliente. Se muestra una sola vez, y aquí queda guardada en la terminal:
+
+```sh
+CLAVE=$(scripts/claves.sh crear mi-tienda)
+```
+
 Envía una de las facturas ficticias de [`ejemplos/`](ejemplos/):
 
 ```sh
-curl -H 'Content-Type: application/xml' --data-binary @ejemplos/factura-invalida.xml http://localhost:8080/facturas
+curl -H "Authorization: Bearer $CLAVE" -H 'Content-Type: application/xml' --data-binary @ejemplos/factura-invalida.xml http://localhost:8080/facturas
 ```
 
 ```json
@@ -31,7 +37,7 @@ curl -H 'Content-Type: application/xml' --data-binary @ejemplos/factura-invalida
 Con ese folio, consulta el resultado. Si todavía dice `RECIBIDA`, vuelve a consultar en un momento:
 
 ```sh
-curl http://localhost:8080/facturas/9cfe0b07-ecbb-483d-8f8e-57dd523c6929
+curl -H "Authorization: Bearer $CLAVE" http://localhost:8080/facturas/9cfe0b07-ecbb-483d-8f8e-57dd523c6929
 ```
 
 ```json
@@ -56,7 +62,7 @@ curl http://localhost:8080/facturas/9cfe0b07-ecbb-483d-8f8e-57dd523c6929
 Para enviar varias a la vez, repite el campo `facturas`:
 
 ```sh
-curl -F facturas=@ejemplos/factura-valida.xml -F facturas=@ejemplos/factura-invalida.xml http://localhost:8080/lotes
+curl -H "Authorization: Bearer $CLAVE" -F facturas=@ejemplos/factura-valida.xml -F facturas=@ejemplos/factura-invalida.xml http://localhost:8080/lotes
 ```
 
 | Ruta | Para qué sirve |
@@ -70,9 +76,21 @@ El detalle está en el [contrato de la API](specs/002-recibir-facturas/contracts
 
 Si una factura no se puede procesar tras tres reintentos, queda en `ERROR`. Después de corregir la causa, `scripts/reintentar-errores.sh` las procesa otra vez.
 
+## Clientes y claves
+
+Cada cliente manda su clave en `Authorization: Bearer` y solo ve sus facturas. El folio de otro cliente responde igual que uno que no existe.
+
+```sh
+scripts/claves.sh crear mi-tienda   # crea una clave, y el cliente si no existe
+scripts/claves.sh listar            # muestra las claves, sin su valor
+scripts/claves.sh revocar 1         # la clave deja de servir de inmediato
+```
+
+Un cliente puede tener varias claves, para cambiar de una a otra sin dejar de operar. La base guarda solo su *hash*, así que una clave perdida no se puede recuperar: se revoca y se crea otra.
+
 ## Qué no hace
 
-- No tiene control de acceso, así que solo escucha en tu propia computadora. No la publiques en internet.
+- No está lista para internet: le faltan HTTPS y un límite de peticiones por cliente. Por eso solo escucha en tu propia computadora.
 - No timbra ni consulta al SAT si una factura está vigente o cancelada.
 - No conserva las facturas: el XML se borra al validarlas.
 
@@ -105,6 +123,7 @@ La API guarda la factura y responde. Después, un aviso en Kafka hace que se val
 | --- | --- |
 | Lenguaje | Java 25 |
 | Base | Spring Boot 4.2 |
+| Acceso | Spring Security |
 | Mensajería | Kafka 4.4 con Spring Kafka |
 | Datos | PostgreSQL 18, con Flyway |
 | Pruebas | JUnit, AssertJ y Testcontainers |
@@ -119,6 +138,7 @@ El proyecto sigue [GitHub Spec Kit](https://github.com/github/spec-kit): cada et
 3. **[Kafka](specs/003-validar-con-kafka/spec.md):** la validación pasa a segundo plano, sin perder ni repetir facturas.
 4. **[Fallas](specs/004-fallas-y-lotes/spec.md):** reintentos, cola de errores y lotes.
 5. **[Presentación](specs/005-presentacion/spec.md):** documentación en español e inglés, y ejemplos.
+6. **[Control de acceso](specs/006-control-de-acceso/spec.md):** una clave por cliente, y cada uno ve solo sus facturas.
 
 **Mejora posterior:** publicar `cfdi-core` en Maven Central, para usarlo como cualquier otra librería en vez de compilarlo desde su tag.
 
