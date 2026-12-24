@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: cfdi-api
+  # Valores para correr en local contra el PostgreSQL de compose.yaml.
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/facturas}
+    username: ${DB_USER:facturas}
+    password: ${DB_PASSWORD:facturas}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
