@@ -27,4 +27,4 @@
 
 - [X] T010 `docs/kafka.md`, README y contrato de la API
 - [X] T011 `./mvnw verify`, arranque con Docker y revisión del diff
-- [ ] T012 CI en verde en el PR
+- [X] T012 CI en verde en el PR
