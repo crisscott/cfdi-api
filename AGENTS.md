@@ -27,7 +27,9 @@ Habla con Cristopher en español. Los nombres del dominio (`ValidadorFactura`, `
 - Solo facturas ficticias en pruebas y ejemplos. Ningún RFC, nombre, CFDI ni certificado real.
 - Los registros no muestran RFC, nombres ni montos. Un `Hallazgo` puede contenerlos: no se registra.
 - El mensaje de Kafka lleva solo el folio, nunca el XML.
-- La API no tiene control de acceso: los puertos de `compose.yaml` se abren solo en `127.0.0.1`.
+- Toda ruta pide una clave, salvo `/actuator/health`. Toda consulta de facturas filtra por cliente.
+- Las claves no se registran ni se guardan: en la base queda solo su hash. Ninguna va en el repo.
+- Los puertos de `compose.yaml` se abren solo en `127.0.0.1`: faltan HTTPS y un límite de peticiones.
 
 ## Dependencias
 

@@ -2,6 +2,14 @@
 
 Los errores usan `application/problem+json` (RFC 9457), con `status`, `title` y `detail`.
 
+Toda petición lleva la clave del cliente, y cada cliente ve solo sus facturas:
+
+```text
+Authorization: Bearer CLAVE
+```
+
+Si la clave falta, no existe o está revocada, cualquier ruta responde 401. Eso se revisa antes que lo demás.
+
 ## `POST /facturas`
 
 Cuerpo: el XML, con `Content-Type: application/xml` o `text/xml`. Máximo 2 MB (2 × 1024 × 1024 bytes).
@@ -56,7 +64,7 @@ Los folios vienen en el orden en que se enviaron los archivos. El lote se acepta
 
 `estado` es `RECIBIDA` mientras espera su validación, y después `VALIDA` o `INVALIDA`. Si no se pudo procesar tras los reintentos, es `ERROR`, que no dice nada sobre la factura. En `RECIBIDA` y `ERROR`, `hallazgos` viene vacío.
 
-Los campos sin valor se omiten. Responde 404 si el folio no existe y 400 si no es un UUID.
+Los campos sin valor se omiten. Responde 404 si el folio no existe o es de otro cliente, y 400 si no es un UUID.
 
 ## `GET /facturas`
 

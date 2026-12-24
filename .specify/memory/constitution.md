@@ -25,7 +25,10 @@ Razón: es lo que justifica usar mensajería. Aplica desde la etapa que la intro
 - El mensaje de Kafka lleva solo el folio, NUNCA el XML ni datos del contribuyente.
 - El XML se borra de la base al terminar la validación.
 - Los registros NO DEBEN mostrar RFC, nombres ni montos.
-- Mientras no haya control de acceso, los puertos se abren solo en `127.0.0.1`.
+- Toda ruta DEBE pedir la clave de un cliente, salvo la revisión de salud, y un cliente NO DEBE
+  obtener datos de otro.
+- De las claves se guarda solo su hash. NUNCA aparecen en los registros ni en el repo.
+- Mientras no haya HTTPS ni límite de peticiones, los puertos se abren solo en `127.0.0.1`.
 - NO DEBE usarse código, nombres internos ni datos de empleadores actuales o anteriores del autor.
 
 Razón: los CFDI contienen datos fiscales sensibles.
@@ -74,4 +77,4 @@ Razón: un proyecto que nadie puede correr no se puede evaluar.
 - Cada `plan.md` pasa el "Constitution Check" antes de implementar. Una excepción se justifica por
   escrito en el plan.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-23
+**Version**: 1.1.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-24

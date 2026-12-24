@@ -21,9 +21,12 @@ class FacturasRepositorio {
     this.lotes = lotes;
   }
 
-  void guardarRecibida(UUID folio, byte[] xml) {
-    jdbc.sql("insert into facturas (folio, estado, xml) values (?, 'RECIBIDA', ?)")
-        .params(folio, xml)
+  void guardarRecibida(UUID folio, UUID cliente, byte[] xml) {
+    jdbc.sql(
+            """
+            insert into facturas (folio, cliente_id, estado, xml) values (?, ?, 'RECIBIDA', ?)
+            """)
+        .params(folio, cliente, xml)
         .update();
   }
 
@@ -76,23 +79,26 @@ class FacturasRepositorio {
         .update();
   }
 
-  Optional<Factura> buscar(UUID folio) {
-    return jdbc.sql("select folio, estado, recibida_en from facturas where folio = ?")
-        .param(folio)
+  Optional<Factura> buscar(UUID cliente, UUID folio) {
+    return jdbc.sql(
+            "select folio, estado, recibida_en from facturas where folio = ? and cliente_id = ?")
+        .params(folio, cliente)
         .query(ResumenFactura.class)
         .optional()
         .map(f -> new Factura(f.folio(), f.estado(), f.recibidaEn(), hallazgos(folio)));
   }
 
-  /** Las más recientes primero. Con {@code estado} nulo, las de todos los estados. */
-  PaginaFacturas listar(EstadoFactura estado, int pagina, int tamano) {
-    String filtro = estado == null ? "" : " where estado = :estado";
+  /** Las del cliente, las más recientes primero. Con {@code estado} nulo, las de todos los estados. */
+  PaginaFacturas listar(UUID cliente, EstadoFactura estado, int pagina, int tamano) {
+    String filtro =
+        " where cliente_id = :cliente" + (estado == null ? "" : " and estado = :estado");
     String nombre = estado == null ? null : estado.name();
     List<ResumenFactura> facturas =
         jdbc.sql(
                 "select folio, estado, recibida_en from facturas"
                     + filtro
                     + " order by recibida_en desc, folio limit :tamano offset :salto")
+            .param("cliente", cliente)
             .param("estado", nombre)
             .param("tamano", tamano)
             .param("salto", (long) pagina * tamano)
@@ -100,6 +106,7 @@ class FacturasRepositorio {
             .list();
     long total =
         jdbc.sql("select count(*) from facturas" + filtro)
+            .param("cliente", cliente)
             .param("estado", nombre)
             .query(Long.class)
             .single();

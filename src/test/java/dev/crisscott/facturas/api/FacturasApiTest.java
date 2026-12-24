@@ -3,6 +3,7 @@ package dev.crisscott.facturas.api;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import dev.crisscott.facturas.ClienteDePrueba;
 import dev.crisscott.facturas.Contenedores;
 import dev.crisscott.facturas.ValidadorFalso;
 import java.time.Duration;
@@ -28,7 +29,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 /** La API con PostgreSQL y Kafka reales, y un validador falso. */
 @SpringBootTest(properties = {"avisos.intervalo=50ms", "avisos.espera-reintento=200ms"})
 @AutoConfigureMockMvc
-@Import({Contenedores.class, ValidadorFalso.class})
+@Import({Contenedores.class, ClienteDePrueba.class, ValidadorFalso.class})
 @ExtendWith(OutputCaptureExtension.class)
 class FacturasApiTest {
 

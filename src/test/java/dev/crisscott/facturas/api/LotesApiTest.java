@@ -3,6 +3,7 @@ package dev.crisscott.facturas.api;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import dev.crisscott.facturas.ClienteDePrueba;
 import dev.crisscott.facturas.Contenedores;
 import dev.crisscott.facturas.ValidadorFalso;
 import java.nio.charset.StandardCharsets;
@@ -28,7 +29,7 @@ import tools.jackson.databind.JsonNode;
 
 /** Con un servidor real, porque los límites de los archivos los aplica Tomcat y no Spring. */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = "avisos.intervalo=50ms")
-@Import({Contenedores.class, ValidadorFalso.class})
+@Import({Contenedores.class, ClienteDePrueba.class, ValidadorFalso.class})
 class LotesApiTest {
 
   private static final int MAXIMO = 2 * 1024 * 1024;
@@ -133,6 +134,7 @@ class LotesApiTest {
     return RestClient.create("http://localhost:" + puerto)
         .post()
         .uri("/lotes")
+        .headers(h -> h.setBearerAuth(ClienteDePrueba.CLAVE))
         .contentType(tipo)
         .body(cuerpo)
         .retrieve()

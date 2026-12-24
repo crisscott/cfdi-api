@@ -3,6 +3,7 @@ package dev.crisscott.facturas.mensajeria;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import dev.crisscott.facturas.ClienteDePrueba;
 import dev.crisscott.facturas.Contenedores;
 import dev.crisscott.facturas.ValidadorFalso;
 import dev.crisscott.facturas.factura.EstadoFactura;
@@ -36,6 +37,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
 import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.listener.ConcurrentMessageListenerContainer;
 import org.springframework.kafka.listener.MessageListenerContainer;
 import org.springframework.kafka.support.KafkaHeaders;
 import org.testcontainers.DockerClientFactory;
@@ -50,7 +52,7 @@ import org.testcontainers.kafka.KafkaContainer;
       "spring.kafka.producer.properties.request.timeout.ms=1000",
       "spring.kafka.producer.properties.delivery.timeout.ms=2000"
     })
-@Import({Contenedores.class, ValidadorFalso.class})
+@Import({Contenedores.class, ClienteDePrueba.class, ValidadorFalso.class})
 class MensajeriaTest {
 
   private static final Duration ESPERA = Duration.ofSeconds(60);
@@ -68,6 +70,7 @@ class MensajeriaTest {
   void vaciar() {
     jdbc.sql("truncate facturas, hallazgos, avisos_pendientes").update();
     validador.reiniciar();
+    esperarReparto();
   }
 
   @Test
@@ -109,7 +112,7 @@ class MensajeriaTest {
           UUID folio = enviar(1, "<invalida/>").getFirst();
           await().atMost(ESPERA).until(() -> contar("select count(*) from avisos_pendientes") == 0);
 
-          Factura factura = facturas.buscar(folio).orElseThrow();
+          Factura factura = factura(folio);
           assertThat(factura.estado()).isEqualTo(EstadoFactura.RECIBIDA);
           assertThat(factura.hallazgos()).isEmpty();
         });
@@ -149,7 +152,7 @@ class MensajeriaTest {
 
     esperarResultados(List.of(folio));
 
-    assertThat(facturas.buscar(folio).orElseThrow().estado()).isEqualTo(EstadoFactura.VALIDA);
+    assertThat(factura(folio).estado()).isEqualTo(EstadoFactura.VALIDA);
     assertThat(validador.validaciones).hasValue(4);
   }
 
@@ -162,7 +165,7 @@ class MensajeriaTest {
     esperarResultados(buenas);
     esperarResultados(List.of(mala));
 
-    assertThat(facturas.buscar(mala).orElseThrow().estado()).isEqualTo(EstadoFactura.ERROR);
+    assertThat(factura(mala).estado()).isEqualTo(EstadoFactura.ERROR);
     assertThat(contar("select count(*) from facturas where estado = 'VALIDA'")).isEqualTo(30);
     // La primera vez y tres reintentos.
     assertThat(validador.validaciones).hasValue(34);
@@ -201,12 +204,12 @@ class MensajeriaTest {
     validador.fallas.set(4);
     UUID folio = enviar(1, "<invalida/>").getFirst();
     esperarResultados(List.of(folio));
-    assertThat(facturas.buscar(folio).orElseThrow().estado()).isEqualTo(EstadoFactura.ERROR);
+    assertThat(factura(folio).estado()).isEqualTo(EstadoFactura.ERROR);
 
     jdbc.sql(Files.readString(Path.of("scripts/reintentar-errores.sql"))).update();
     esperarResultados(List.of(folio));
 
-    assertThat(facturas.buscar(folio).orElseThrow().estado()).isEqualTo(EstadoFactura.INVALIDA);
+    assertThat(factura(folio).estado()).isEqualTo(EstadoFactura.INVALIDA);
     assertThat(contar("select count(*) from facturas where xml is not null")).isZero();
   }
 
@@ -222,7 +225,7 @@ class MensajeriaTest {
         repetido.getRecordMetadata().offset());
 
     assertThat(validador.validaciones).hasValue(1);
-    assertThat(facturas.buscar(folio).orElseThrow().hallazgos()).hasSize(2);
+    assertThat(factura(folio).hallazgos()).hasSize(2);
   }
 
   @Test
@@ -247,7 +250,7 @@ class MensajeriaTest {
               return enviada;
             });
 
-    assertThat(facturas.buscar(folio).orElseThrow().hallazgos())
+    assertThat(factura(folio).hallazgos())
         .containsExactly(ValidadorFalso.ERROR, ValidadorFalso.AVISO);
   }
 
@@ -260,8 +263,12 @@ class MensajeriaTest {
 
   private List<UUID> enviar(int cuantas, String xml) {
     return IntStream.range(0, cuantas)
-        .mapToObj(i -> facturas.recibir(xml.getBytes(StandardCharsets.UTF_8)))
+        .mapToObj(i -> facturas.recibir(ClienteDePrueba.ID, xml.getBytes(StandardCharsets.UTF_8)))
         .toList();
+  }
+
+  private Factura factura(UUID folio) {
+    return facturas.buscar(ClienteDePrueba.ID, folio).orElseThrow();
   }
 
   private void esperarResultados(List<UUID> folios) {
@@ -272,7 +279,7 @@ class MensajeriaTest {
                 assertThat(folios)
                     .allSatisfy(
                         folio ->
-                            assertThat(facturas.buscar(folio).orElseThrow().estado())
+                            assertThat(factura(folio).estado())
                                 .isNotEqualTo(EstadoFactura.RECIBIDA)));
   }
 
@@ -289,6 +296,23 @@ class MensajeriaTest {
               });
       return avisos.stream().filter(a -> contenido.equals(a.value())).findFirst().orElseThrow();
     }
+  }
+
+  /**
+   * Espera a que cada lector tenga su partición. Si una cambia de lector a medio reintento, el nuevo
+   * empieza la cuenta desde cero y sobran validaciones.
+   */
+  private void esperarReparto() {
+    var lector =
+        (ConcurrentMessageListenerContainer<?, ?>)
+            lectores.getListenerContainer("lector-avisos");
+    await()
+        .atMost(ESPERA)
+        .untilAsserted(
+            () ->
+                assertThat(lector.getContainers())
+                    .hasSize(3)
+                    .allSatisfy(c -> assertThat(c.getAssignedPartitions()).hasSize(1)));
   }
 
   /** Espera a que el grupo dé por leído el aviso que está en {@code offset}. */

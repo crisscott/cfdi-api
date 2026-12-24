@@ -1,5 +1,6 @@
 package dev.crisscott.facturas.api;
 
+import dev.crisscott.facturas.acceso.Cliente;
 import dev.crisscott.facturas.factura.EstadoFactura;
 import dev.crisscott.facturas.factura.Factura;
 import dev.crisscott.facturas.factura.FacturasServicio;
@@ -11,6 +12,7 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -37,7 +39,9 @@ class FacturasController {
 
   /** Responde antes de validar: el resultado se consulta con el folio. */
   @PostMapping(consumes = {MediaType.APPLICATION_XML_VALUE, MediaType.TEXT_XML_VALUE})
-  ResponseEntity<Recibida> recibir(InputStream cuerpo) throws IOException {
+  ResponseEntity<Recibida> recibir(
+      @AuthenticationPrincipal Cliente cliente, InputStream cuerpo)
+      throws IOException {
     // Un byte de más basta para saber que se pasó, aunque no llegue Content-Length.
     byte[] xml = cuerpo.readNBytes(MAXIMO_BYTES + 1);
     if (xml.length == 0) {
@@ -47,16 +51,16 @@ class FacturasController {
       throw new ResponseStatusException(
           HttpStatus.CONTENT_TOO_LARGE, "La factura pasa del máximo de 2 MB.");
     }
-    UUID folio = facturas.recibir(xml);
+    UUID folio = facturas.recibir(cliente.id(), xml);
     return ResponseEntity.accepted()
         .location(URI.create("/facturas/" + folio))
         .body(new Recibida(folio));
   }
 
   @GetMapping("/{folio}")
-  Factura consultar(@PathVariable UUID folio) {
+  Factura consultar(@AuthenticationPrincipal Cliente cliente, @PathVariable UUID folio) {
     return facturas
-        .buscar(folio)
+        .buscar(cliente.id(), folio)
         .orElseThrow(
             () ->
                 new ResponseStatusException(
@@ -65,6 +69,7 @@ class FacturasController {
 
   @GetMapping
   PaginaFacturas listar(
+      @AuthenticationPrincipal Cliente cliente,
       @RequestParam(required = false) EstadoFactura estado,
       @RequestParam(defaultValue = "0") int pagina,
       @RequestParam(defaultValue = "20") int tamano) {
@@ -75,6 +80,6 @@ class FacturasController {
       throw new ResponseStatusException(
           HttpStatus.BAD_REQUEST, "El tamaño de página va de 1 a " + MAXIMO_POR_PAGINA + ".");
     }
-    return facturas.listar(estado, pagina, tamano);
+    return facturas.listar(cliente.id(), estado, pagina, tamano);
   }
 }
