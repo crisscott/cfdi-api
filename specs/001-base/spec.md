@@ -60,7 +60,7 @@ Al abrir un PR, el CI compila, corre las pruebas y levanta todo con Docker.
 
 - **FR-001**: La API DEBE definir su propia interfaz de validación y su propio resultado.
 - **FR-002**: Una sola clase DEBE conocer `cfdi-core`, y una prueba DEBE comprobarlo.
-- **FR-003**: `cfdi-core` v0.10.0 DEBE obtenerse de su tag y verificarse contra un commit fijo.
+- **FR-003**: `cfdi-core` v0.10.0 DEBE obtenerse de su tag y verificarse contra un commit fijo. Desde v0.11.0 se descarga de Maven Central, con versión fija.
 - **FR-004**: `docker compose up` DEBE levantar la API y PostgreSQL.
 - **FR-005**: La API DEBE informar si está sana, incluida su conexión a la base.
 - **FR-006**: El CI DEBE correr las pruebas y el arranque con Docker en cada PR.

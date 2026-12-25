@@ -6,7 +6,6 @@ Habla con Cristopher en español. Los nombres del dominio (`ValidadorFactura`, `
 
 ## Comandos
 
-- `scripts/instalar-cfdi-core.sh`: instala `cfdi-core` en el repositorio local de Maven. Hace falta una vez por versión.
 - `./mvnw verify`: compila (con `-Werror`) y corre las pruebas. Necesita Docker, por Testcontainers. Es la verificación mínima antes de cada commit.
 - `docker compose up --build --wait`: levanta todo.
 

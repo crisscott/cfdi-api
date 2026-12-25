@@ -24,16 +24,19 @@ import tools.jackson.databind.JsonNode;
 
 class ValidadorCfdiCoreTest {
 
-  private static final String FACTURAS = "dev/crisscott/cfdi/fixtures/cfdi/";
+  private static final String FACTURAS = "facturas/";
 
   private final ValidadorCfdiCore validador = new ValidadorCfdiCore();
 
-  /** Todas las facturas ficticias del Asistente CFDI, por ejemplo {@code imp-002/retencion.xml}. */
+  /**
+   * Facturas ficticias copiadas del Asistente CFDI, por ejemplo {@code imp-002/retencion.xml}: una
+   * correcta, avisos, errores y los complementos. Las reglas se prueban allá; aquí, la traducción.
+   */
   static Stream<String> facturas() throws IOException {
     Resource[] archivos =
         new PathMatchingResourcePatternResolver()
             .getResources("classpath*:" + FACTURAS + "*/*.xml");
-    assertThat(archivos).as("facturas ficticias en el test-jar de cfdi-core").hasSizeGreaterThan(200);
+    assertThat(archivos).as("facturas ficticias de prueba").hasSizeGreaterThan(10);
     return Stream.of(archivos).map(ValidadorCfdiCoreTest::nombre).sorted();
   }
 

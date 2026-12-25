@@ -28,8 +28,7 @@
 
   <properties>
     <java.version>25</java.version>
-    <!-- No está en Maven Central: scripts/instalar-cfdi-core.sh la compila desde su tag. -->
-    <cfdi-core.version>0.10.0</cfdi-core.version>
+    <cfdi-core.version>0.11.0</cfdi-core.version>
   </properties>
 
   <dependencies>
@@ -101,14 +100,6 @@
     <dependency>
       <groupId>org.testcontainers</groupId>
       <artifactId>testcontainers-kafka</artifactId>
-      <scope>test</scope>
-    </dependency>
-    <!-- Las facturas ficticias con las que se prueba el propio Asistente CFDI. -->
-    <dependency>
-      <groupId>dev.crisscott.cfdi</groupId>
-      <artifactId>cfdi-core</artifactId>
-      <version>${cfdi-core.version}</version>
-      <type>test-jar</type>
       <scope>test</scope>
     </dependency>
   </dependencies>

@@ -30,7 +30,7 @@ class CfdiApiApplicationTest {
   @Test
   void unaFacturaConErroresSeEnviaYSeConsultaConElMismoResultado() throws Exception {
     byte[] xml =
-        new ClassPathResource("dev/crisscott/cfdi/fixtures/cfdi/imp-002/retencion.xml")
+        new ClassPathResource("facturas/imp-002/retencion.xml")
             .getContentAsByteArray();
     Hallazgo hallazgo = validador.validar(xml).hallazgos().getFirst();
 
