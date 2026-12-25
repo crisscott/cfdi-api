@@ -132,8 +132,7 @@ scripts/prueba-de-carga.sh 5000
 You need Java 25 and Docker.
 
 ```sh
-scripts/instalar-cfdi-core.sh   # once per validator version
-./mvnw verify                   # builds and runs the tests
+./mvnw verify   # builds and runs the tests
 ```
 
 To run it outside Docker, start only PostgreSQL and Kafka with `docker compose up -d --wait postgres kafka` and use `./mvnw spring-boot:run`.
@@ -175,7 +174,7 @@ The project follows [GitHub Spec Kit](https://github.com/github/spec-kit): each 
 6. **[Access control](specs/006-control-de-acceso/spec.md):** one key per client, and each one sees only its own invoices.
 7. **[Metrics and load test](specs/007-metricas-y-carga/spec.md):** a dashboard, and measured numbers.
 
-**Later improvement:** publish `cfdi-core` to Maven Central, to use it like any other library instead of building it from its tag.
+Afterwards, `cfdi-core` was published to [Maven Central](https://central.sonatype.com/artifact/dev.crisscott.cfdi/cfdi-core), and the API now uses it like any other library.
 
 ## Privacy
 

@@ -119,8 +119,7 @@ En [Cuánto aguanta](docs/rendimiento.md) están los números que dio y la compa
 Necesitas Java 25 y Docker.
 
 ```sh
-scripts/instalar-cfdi-core.sh   # una vez por versión del validador
-./mvnw verify                   # compila y corre las pruebas
+./mvnw verify   # compila y corre las pruebas
 ```
 
 Para correrla fuera de Docker, levanta solo PostgreSQL y Kafka con `docker compose up -d --wait postgres kafka` y usa `./mvnw spring-boot:run`.
@@ -162,7 +161,7 @@ El proyecto sigue [GitHub Spec Kit](https://github.com/github/spec-kit): cada et
 6. **[Control de acceso](specs/006-control-de-acceso/spec.md):** una clave por cliente, y cada uno ve solo sus facturas.
 7. **[Métricas y prueba de carga](specs/007-metricas-y-carga/spec.md):** un tablero, y números medidos.
 
-**Mejora posterior:** publicar `cfdi-core` en Maven Central, para usarlo como cualquier otra librería en vez de compilarlo desde su tag.
+Al terminar, `cfdi-core` se publicó en [Maven Central](https://central.sonatype.com/artifact/dev.crisscott.cfdi/cfdi-core), y desde entonces la API lo usa como cualquier otra librería.
 
 ## Privacidad
 

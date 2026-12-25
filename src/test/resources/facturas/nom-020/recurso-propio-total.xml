@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  Certificado="MIIFsDCCA5igAwIBAgIUMzAwMDEwMDAwMDA1MDAwMDM0MTYwDQYJKoZIhvcNAQELBQAwggErMQ8wDQYDVQQDDAZBQyBVQVQxLjAsBgNVBAoMJVNFUlZJQ0lPIERFIEFETUlOSVNUUkFDSU9OIFRSSUJVVEFSSUExGjAYBgNVBAsMEVNBVC1JRVMgQXV0aG9yaXR5MSgwJgYJKoZIhvcNAQkBFhlvc2Nhci5tYXJ0aW5lekBzYXQuZ29iLm14MR0wGwYDVQQJDBQzcmEgY2VycmFkYSBkZSBjYWxpejEOMAwGA1UEEQwFMDYzNzAxCzAJBgNVBAYTAk1YMRkwFwYDVQQIDBBDSVVEQUQgREUgTUVYSUNPMREwDwYDVQQHDAhDT1lPQUNBTjERMA8GA1UELRMIMi41LjQuNDUxJTAjBgkqhkiG9w0BCQITFnJlc3BvbnNhYmxlOiBBQ0RNQS1TQVQwHhcNMjMwNTE4MTE0MzUxWhcNMjcwNTE4MTE0MzUxWjCB1zEnMCUGA1UEAxMeRVNDVUVMQSBLRU1QRVIgVVJHQVRFIFNBIERFIENWMScwJQYDVQQpEx5FU0NVRUxBIEtFTVBFUiBVUkdBVEUgU0EgREUgQ1YxJzAlBgNVBAoTHkVTQ1VFTEEgS0VNUEVSIFVSR0FURSBTQSBERSBDVjElMCMGA1UELRMcRUtVOTAwMzE3M0M5IC8gVkFEQTgwMDkyN0RKMzEeMBwGA1UEBRMVIC8gVkFEQTgwMDkyN0hTUlNSTDA1MRMwEQYDVQQLEwpTdWN1cnNhbCAxMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtmecO6n2GS0zL025gbHGQVxznPDICoXzR2uUngz4DqxVUC/w9cE6FxSiXm2ap8Gcjg7wmcZfm85EBaxCx/0J2u5CqnhzIoGCdhBPuhWQnIh5TLgj/X6uNquwZkKChbNe9aeFirU/JbyN7Egia9oKH9KZUsodiM/pWAH00PCtoKJ9OBcSHMq8Rqa3KKoBcfkg1ZrgueffwRLws9yOcRWLb02sDOPzGIm/jEFicVYt2Hw1qdRE5xmTZ7AGG0UHs+unkGjpCVeJ+BEBn0JPLWVvDKHZAQMj6s5Bku35+d/MyATkpOPsGT/VTnsouxekDfikJD1f7A1ZpJbqDpkJnss3vQIDAQABox0wGzAMBgNVHRMBAf8EAjAAMAsGA1UdDwQEAwIGwDANBgkqhkiG9w0BAQsFAAOCAgEAFaUgj5PqgvJigNMgtrdXZnbPfVBbukAbW4OGnUhNrA7SRAAfv2BSGk16PI0nBOr7qF2mItmBnjgEwk+DTv8Zr7w5qp7vleC6dIsZFNJoa6ZndrE/f7KO1CYruLXr5gwEkIyGfJ9NwyIagvHHMszzyHiSZIA850fWtbqtythpAliJ2jF35M5pNS+YTkRB+T6L/c6m00ymN3q9lT1rB03YywxrLreRSFZOSrbwWfg34EJbHfbFXpCSVYdJRfiVdvHnewN0r5fUlPtR9stQHyuqewzdkyb5jTTw02D2cUfL57vlPStBj7SEi3uOWvLrsiDnnCIxRMYJ2UA2ktDKHk+zWnsDmaeleSzonv2CHW42yXYPCvWi88oE1DJNYLNkIjua7MxAnkNZbScNw01A6zbLsZ3y8G6eEYnxSTRfwjd8EP4kdiHNJftm7Z4iRU7HOVh79/lRWB+gd171s3d/mI9kte3MRy6V8MMEMCAnMboGpaooYwgAmwclI2XZCczNWXfhaWe0ZS5PmytD/GDpXzkX0oEgY9K/uYo5V77NdZbGAjmyi8cE2B2ogvyaN2XfIInrZPgEffJ4AB7kFA2mwesdLOCh0BLD9itmCve3A1FGR4+stO2ANUoiI3w3Tv2yQSg4bjeDlJ08lXaaFCLW2peEXMXjQUk7fmpb5MNuOUTW6BE="
+                  Descuento="1500.00"
+                  Exportacion="01"
+                  Fecha="2026-11-30T18:00:00"
+                  Folio="1"
+                  LugarExpedicion="42501"
+                  MetodoPago="PUE"
+                  Moneda="MXN"
+                  NoCertificado="30001000000500003416"
+                  Sello="ABmWYfShJyXdfZMw9msNvgOAceQzbeWp6+L+gfeckgj1Z9qbKep5EUOPrcTBRRy0iXPeBVbx4TvWvkwiQ5+FWQfmo5UV37+j9ZC+fCI0cl7e+KojSPO2kTo2lpQ6Al8C5IM8yy4QyyTppF870MsNU+E/yKxR+y8v7CThT2nxP9AWKMHrdD23l8X8Ewk2To32mgDtmYgaa+nhYtGBeSKTwb6hZ7SEjtfoKXbEWfXJCwwq+8kP+nFazMQqWDp0d/ZIuHSLNDbZ38Zyy6JMbhhMbexY2enltU3p0rkats/wskHtqTh5Iag07eGSrqlaFGiV9MUeCh1n1qNNSgAvgH8T9g=="
+                  Serie="N"
+                  SubTotal="10000.00"
+                  TipoDeComprobante="N"
+                  Total="8500.00"
+                  Version="4.0"
+                  xsi:schemaLocation="http://www.sat.gob.mx/cfd/4 http://www.sat.gob.mx/sitio_internet/cfd/4/cfdv40.xsd http://www.sat.gob.mx/nomina12 http://www.sat.gob.mx/sitio_internet/cfd/nomina/nomina12.xsd">
+   <cfdi:Emisor Nombre="ESCUELA KEMPER URGATE"
+                RegimenFiscal="601"
+                Rfc="EKU9003173C9"/>
+   <cfdi:Receptor DomicilioFiscalReceptor="88730"
+                  Nombre="INGRID XODAR JIMENEZ"
+                  RegimenFiscalReceptor="605"
+                  Rfc="XOJI740919U48"
+                  UsoCFDI="CN01"/>
+   <cfdi:Conceptos>
+      <cfdi:Concepto Cantidad="1"
+                     ClaveProdServ="84111505"
+                     ClaveUnidad="ACT"
+                     Descripcion="Pago de nómina"
+                     Descuento="1500.00"
+                     Importe="10000.00"
+                     ObjetoImp="01"
+                     ValorUnitario="10000.00"/>
+   </cfdi:Conceptos>
+   <cfdi:Complemento>
+      <nomina12:Nomina xmlns:nomina12="http://www.sat.gob.mx/nomina12"
+                       FechaFinalPago="2026-11-30"
+                       FechaInicialPago="2026-11-16"
+                       FechaPago="2026-11-30"
+                       NumDiasPagados="15"
+                       TipoNomina="O"
+                       TotalDeducciones="1500.00"
+                       TotalOtrosPagos="0.00"
+                       TotalPercepciones="10000.00"
+                       Version="1.2">
+         <nomina12:Emisor RegistroPatronal="B5510768108">
+            <nomina12:EntidadSNCF MontoRecursoPropio="10000.00" OrigenRecurso="IM"/>
+         </nomina12:Emisor>
+         <nomina12:Receptor Antigüedad="P360W"
+                            ClaveEntFed="HID"
+                            Curp="XOJI740919MJCDMN09"
+                            Departamento="Docencia"
+                            FechaInicioRelLaboral="2020-01-01"
+                            NumEmpleado="120"
+                            NumSeguridadSocial="04078873454"
+                            PeriodicidadPago="04"
+                            Puesto="Profesor"
+                            RiesgoPuesto="1"
+                            SalarioBaseCotApor="666.67"
+                            SalarioDiarioIntegrado="700.00"
+                            Sindicalizado="No"
+                            TipoContrato="01"
+                            TipoJornada="01"
+                            TipoRegimen="02"/>
+         <nomina12:Percepciones TotalExento="500.00" TotalGravado="9500.00" TotalSueldos="10000.00">
+            <nomina12:Percepcion Clave="001"
+                                 Concepto="Sueldo"
+                                 ImporteExento="0.00"
+                                 ImporteGravado="9500.00"
+                                 TipoPercepcion="001"/>
+            <nomina12:Percepcion Clave="005"
+                                 Concepto="Fondo de ahorro"
+                                 ImporteExento="500.00"
+                                 ImporteGravado="0.00"
+                                 TipoPercepcion="005"/>
+         </nomina12:Percepciones>
+         <nomina12:Deducciones TotalImpuestosRetenidos="1200.00" TotalOtrasDeducciones="300.00">
+            <nomina12:Deduccion Clave="001"
+                                Concepto="Seguridad social"
+                                Importe="300.00"
+                                TipoDeduccion="001"/>
+            <nomina12:Deduccion Clave="002"
+                                Concepto="ISR"
+                                Importe="1200.00"
+                                TipoDeduccion="002"/>
+         </nomina12:Deducciones>
+         <nomina12:OtrosPagos>
+            <nomina12:OtroPago Clave="002"
+                               Concepto="Subsidio para el empleo"
+                               Importe="0.00"
+                               TipoOtroPago="002">
+               <nomina12:SubsidioAlEmpleo SubsidioCausado="0.00"/>
+            </nomina12:OtroPago>
+         </nomina12:OtrosPagos>
+      </nomina12:Nomina>
+   </cfdi:Complemento>
+</cfdi:Comprobante>
